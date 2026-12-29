@@ -25,9 +25,13 @@ priv fn metadata(doc: dom.Document, page: str, mut note: Note) -> str {
     if !page.is_empty() { note.url = .Some(page.clone()) }
     if head.is_none() { return page.clone() }
     let base_url = page.clone()
-    let base_id = doc.find(head, base.atom.BASE)
-    if base_id.is_some() && doc.attr(base_id, base.atom.HREF) is .Some(href) {
-        if web_url(page, href) is .Some(url) { base_url = url }
+    let base_id = doc.at(head).first
+    while base_id.is_some() {
+        if doc.is_element(base_id, base.atom.BASE) && doc.attr(base_id, base.atom.HREF) is .Some(href) {
+            if web_url(page, href) is .Some(url) { base_url = url }
+            break
+        }
+        base_id = doc.at(base_id).next
     }
     let canonical: Option<str> = .None
     let id = doc.at(head).first

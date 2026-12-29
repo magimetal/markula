@@ -1,0 +1,67 @@
+namespace markula
+
+priv struct Table {
+    depth: u64 = 0
+    cell: bool = false
+    row: Vec<str> = []
+    rows: Vec<Vec<str>> = []
+    separators: Vec<str> = []
+    header: bool = false
+}
+
+priv fn separator(doc: dom.Document, id: base.NodeId) -> str {
+    let align = if doc.attr(id, base.atom.ALIGN) is .Some(a) { a.trim() } else { "" }
+    if doc.attr(id, base.atom.STYLE) is .Some(css) {
+        for rule in base.own(css).split(";") {
+            let parts = rule.split(":")
+            if parts.len() == 2 && parts[0].trim().eq_ignore_ascii_case("text-align") { align = parts[1].trim() }
+        }
+    }
+    match align.ascii_lower_str() {
+        "left" => ":---"
+        "right" => "---:"
+        "center" => ":---:"
+        _ => "---"
+    }
+}
+
+priv fn end_cell(mut md: Markdown, doc: dom.Document, id: base.NodeId) {
+    let col = md.table.row.len()
+    if col == md.table.separators.len() { md.table.separators.push(separator(doc, id)) }
+    if md.table.rows.is_empty() && doc.is_element(id, base.atom.TH) {
+        if !(doc.attr(id, base.atom.SCOPE) is .Some(scope) && scope == "row") { md.table.header = true }
+    }
+    md.table.row.push(md.line.replace("|", "\\|").replace("\n", "<br>"))
+    md.line.clear()
+    md.table.cell = false
+    md.space = false
+    md.hard_break = false
+}
+
+priv fn table_line(mut line: str, row: [str], width: u64) {
+    line.push("|")
+    for i in 0..width {
+        line.push(" ")
+        if i < row.len() { line.push(row[i]) }
+        line.push(" |")
+    }
+}
+
+priv fn finish_table(mut md: Markdown) {
+    let width = md.table.separators.len()
+    if width > 0 && !md.table.rows.is_empty() {
+        // Bound expansion on adversarial ragged inputs.
+        let padded = width * md.table.rows.len() < 200_000
+        if md.table.header { table_line(mut md.line, md.table.rows[0], width) }
+        else { table_line(mut md.line, [], width) }
+        md.line.push("\n")
+        table_line(mut md.line, md.table.separators, width)
+        for i in 0..md.table.rows.len() {
+            if i == 0 && md.table.header { continue }
+            md.line.push("\n")
+            let row = md.table.rows[i]
+            table_line(mut md.line, row, if padded { width } else { row.len() })
+        }
+    }
+    md.table = Table {}
+}

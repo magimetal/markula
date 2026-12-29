@@ -1,0 +1,53 @@
+namespace markula
+
+test "retain sibling chapters before and after the largest one" {
+    assert extract("<h1>Spec</h1><section>Start</section><div><section>Longer middle.</section></div><section>End</section>") == "# Spec\n\nStart\n\nLonger middle.\n\nEnd\n"
+}
+
+test "skip the linked masthead, paging links, feedback and header anchors" {
+    let note = convert("<main><h1><a href='/'>Site</a></h1><h1>Post<a class='headerlink' href='#id'>¶</a></h1><p>Text</p><p><b>Next article: </b><a href='n'>Next</a><br>Previous article: <a href='p'>Prev</a></p><section class='article-footer'>Contribute</section></main>", "")?
+    assert note.title == .Some("Post") && note.markdown == "# Post\n\nText\n"
+}
+
+test "shared header, sibling notes and nested cards" {
+    let html = "<main><header><h1>Post</h1></header><article><p>See<a href='#n'>1</a></p><div class='related-posts'><article><p>Other</p></article></div></article></main><aside role='doc-footnote' id='n'><p>Here.</p><p>More.</p></aside>"
+    assert extract(html) == "# Post\n\nSee[^n]\n\n[^n]: Here.\n\n    More.\n"
+    assert extract("<main><h1>News</h1><p>The full article.</p><article><a href='/next'>Read more</a></article></main>") == "# News\n\nThe full article.\n"
+}
+
+test "first base with href and meaningful figure" {
+    let note = convert("<base target=_blank><base href='/img/'><figure><img alt='Fox' src='a.png'><figcaption>Night</figcaption></figure><img alt='' src='pixel'>", "https://example.com/x")?
+    assert note.markdown == "![Fox](https://example.com/img/a.png)\n\nNight\n"
+}
+
+test "quote boundaries, attribution, lists and verbatim code" {
+    let input = "<blockquote><p>A</p><p>B</p><blockquote>Inner</blockquote><ul><li>C</li><li>D</li></ul><pre>  e\nf</pre><footer>— <cite>Author</cite></footer></blockquote><blockquote>Next</blockquote>"
+    assert extract(input) == "> A\n>\n> B\n>\n> > Inner\n>\n> - C\n> - D\n>\n> ```\n>   e\n> f\n> ```\n>\n> — Author\n\n> Next\n"
+}
+
+test "aligned cells preserve links, escaped pipes and line breaks" {
+    let html = "<table><tr><th align=right>N</th><th style='text-align:center'>Item</th></tr><tr><td>1</td><td>a|b<br><a href='/x'>x</a></td></tr></table>"
+    assert extract(html) == "| N | Item |\n| ---: | :---: |\n| 1 | a\\|b<br>[x](/x) |\n"
+}
+
+test "literal markers, emphasis and definitions" {
+    assert extract("<p># [x] *a*</p><dl><dt><strong>Word</strong></dt><dd><em>now</em> <del>then</del></dd></dl>") == "\\# \\[x\\] \\*a\\*\n\n**Word**\n\n: *now* ~~then~~\n"
+}
+
+test "quote and list wrappers win over incidental layout divs" {
+    assert extract("<blockquote><div>words</div></blockquote>") == "> words\n"
+    assert extract("<main><article><h1>Links</h1><ul><li><a href='/x'>One</a></li></ul></article></main>") == "# Links\n\n- [One](/x)\n"
+}
+
+test "keep the lead over a nested linked teaser with a summary" {
+    assert extract("<main><p>News</p><article><h2><a href='/x'>More</a></h2><p>Other story.</p></article></main>") == "News\n"
+}
+
+test "a repeated reference has a single list definition and no backlink" {
+    let html = "<article><p>One<a href='#fn1'>1</a> and two<a href='#fn1'>1</a>.</p></article><ol><li id='fn1'>Text<a role='doc-backlink' href='#r'>↑</a></li></ol>"
+    assert extract(html) == "One[^fn1] and two[^fn1].\n\n[^fn1]: Text\n"
+}
+
+test "avoid credentials and preserve code in link labels" {
+    assert extract("<p><a href='https://x:y@example.org/'>no</a> <a href='api'><code>f()</code></a></p>") == "no [`f()`](api)\n"
+}

@@ -3,21 +3,50 @@ namespace markula
 priv const MAX_BYTES: u64 = 5 * 1024 * 1024
 priv const TOO_LARGE: str = "response exceeds 5 MiB"
 
+// Pin curl's connection to the checked address, not a second DNS lookup.
+// IPv4 only for now: don't silently accept mapped or translated addresses.
+priv fn public_ip(ip: std.sys.Ipv4Addr) -> bool {
+    let b = ip.octets()
+    match b[0] {
+        0 | 10 | 127 => false
+        100 => b[1] < 64 || b[1] >= 128
+        169 => b[1] != 254
+        172 => b[1] < 16 || b[1] > 31
+        192 => b[1] != 168 && !(b[1] == 0 && (b[2] == 0 || b[2] == 2)) && !(b[1] == 88 && b[2] == 99)
+        198 => b[1] != 18 && b[1] != 19 && !(b[1] == 51 && b[2] == 100)
+        203 => b[1] != 0 || b[2] != 113
+        _ => b[0] < 224
+    }
+}
+
+priv fn connection(url: str, local: str) -> str needs { std.sys.Dns } fails { Problem } {
+    let target = std.url.parse(url) catch { _ => fail Problem { message: "invalid URL" } }
+    let origin = "${target.scheme}://${target.host}"
+    if target.port is .Some(port) { origin.push(":$port") }
+    if target.host == "127.0.0.1" && origin == local { return "::127.0.0.1:" }
+    let addrs = std.sys.Dns.resolve(target.host) catch { _ => fail Problem { message: "cannot resolve host" } }
+    for addr in addrs {
+        if (try std.sys.Ipv4Addr.parse(addr)) is .Ok(ip) && public_ip(ip) { return "::$addr:" }
+    }
+    fail Problem { message: "expected a public IPv4 address" }
+}
+
 // One curl process per hop, no shell, config file, globbing or automatic redirects.
 // Keep status metadata on a separate pipe; even a binary body cannot forge it.
-priv fn fetch(input: str) -> Note needs { std.sys.Process, std.sys.Clock } fails { Problem } {
+priv fn fetch(input: str) -> Note needs { std.sys.Process, std.sys.Clock, std.sys.Env, std.sys.Dns } fails { Problem } {
     let .Some(url) = web_url("", input) else {
         fail Problem { message: "expected an HTTP(S) URL without credentials" }
     }
     let deadline = std.sys.Clock.now() + 10_000_000_000
     for hop in 0..=4 {
+        let pin = connection(url, std.sys.Env.var("MARKULA_TEST_ORIGIN") ?? "")?
         let now = std.sys.Clock.now()
         if now >= deadline { fail Problem { message: "request timed out" } }
         let cmd = std.sys.command("curl")
         cmd.timeout_ns = deadline - now
-        cmd.args = ["-q", "--silent", "--fail", "--globoff", "--proto", "=http,https",
+        cmd.args = ["-q", "--noproxy", "*", "--connect-to", pin, "--silent", "--fail", "--globoff", "--proto", "=http,https",
             "--compressed", "--connect-timeout", "4", "--max-time", "8",
-            "--max-filesize", "$MAX_BYTES", "--user-agent", "Markula/0.1 (+https://github.com/magimetal/markula)",
+            "--max-filesize", "$MAX_BYTES", "--user-agent", "Markula/0.2 (+https://github.com/magimetal/markula)",
             "--write-out", "%{stderr}%{response_code}\n%{content_type}\n%{redirect_url}", "--url", url.clone()]
         // curl's file-size limit alone does not bound decoded or chunked bodies.
         let result = std.sys.run_bytes(cmd, MAX_BYTES) catch {
@@ -47,7 +76,7 @@ priv fn fetch(input: str) -> Note needs { std.sys.Process, std.sys.Clock } fails
         if status != "200" { fail Problem { message: "HTTP $status: expected a complete page" } }
         let mime = fields[1].split(";")[0].trim()
         if !mime.eq_ignore_ascii_case("text/html") && !mime.eq_ignore_ascii_case("application/xhtml+xml") {
-            fail Problem { message: "expected HTML, got Content-Type '$mime'" }
+            fail Problem { message: "expected HTML Content-Type" }
         }
         let html = std.text.from_utf8(result.stdout) catch {
             std.Malformed { .. } => fail Problem { message: "response is not valid UTF-8" }

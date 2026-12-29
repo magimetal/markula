@@ -1,0 +1,33 @@
+# id|title|early|middle|late|clutter|structure|link
+rfc|Robots Exclusion Protocol|Robots Exclusion Protocol|Formal Syntax|Authors' Addresses|¶|heading|#section-2
+go|Go 1.22 is released!|Go 1.22 is released!|Improved performance|Enjoy Go 1.22!|Next article:|heading|/dl/
+python|Argparse tutorial|Argparse tutorial|Custom type converters|without feeling overwhelmed|¶|code|../library/argparse.html#module-argparse
+mdn|<blockquote> HTML block quotation element|HTML block quotation element|Tag omission|See also|Learn how to contribute|table|/en-US/docs/Web/API/HTMLQuoteElement
+wai|Écrire pour l’accessibilité Web|Écrire pour l’accessibilité Web|Donnez du sens au texte|Maintenez le contenu clair et concis|Aider à améliorer cette page|heading|/WAI/tips/fr
+sqlite|Appropriate Uses For SQLite|Situations Where SQLite Works Well|Checklist For Choosing|Otherwise|Choose any three|heading|#checklist_for_choosing_the_right_database_engine
+example|Example Domain|This domain|documentation examples|monitoring purposes||prose|
+json|Introducing JSON|Introducing JSON|An array|whitespace||heading|
+gofmt|go fmt your code|go fmt your code|Mechanical source transformation|Gofmt also enables|Next article:|code|
+slices|Go Slices: usage and internals|Go Slices|Slice internals|Further Reading|Previous article:|code|
+sql|SELECT|Overview|Simple Select Processing|Precedence of comma-joins|Choose any three|heading|
+limits|Limits In SQLite|Limits In SQLite|Maximum Number of Columns|Each table and index|Choose any three|heading|
+unicode|Unicode guide|Unicode guide|Reading and Writing Unicode Data|Acknowledgements|¶|code|
+sorting|Sorting techniques|Sorting techniques|Sorting Basics|Partial Sorts|¶|code|
+ja|3. 形式ばらない Python の紹介|形式ばらない Python の紹介|リスト型|プログラミングへの第一歩|¶|code|
+css|color CSS property|color CSS property|Making text red|See also|Learn how to contribute|code|
+zh|介绍|介绍|打开控制台|接下来|帮助改进 MDN|heading|
+wcag|Web Content Accessibility Guidelines (WCAG) 2.2|Web Content Accessibility Guidelines|Perceivable|Acknowledgments||heading|
+http|HTTP Semantics|HTTP Semantics|Status Codes|Authors' Addresses|¶|heading|#section-1
+atom|The Atom Syndication Format|The Atom Syndication Format|Security Considerations|Copyright Statement||code|
+cargo|Creating a New Package|Creating a New Package|cargo build|Compiling in debug mode|Keyboard shortcuts|code|
+pep|PEP 8 – Style Guide for Python Code|Style Guide for Python Code|Blank Lines|Variable Annotations||code|
+zen|PEP 20 – The Zen of Python|The Zen of Python|Beautiful is better than ugly|Easter Egg||code|
+git|About Version Control|About Version Control|Centralized Version Control Systems|Distributed Version Control Systems|Git Basics|heading|
+science|Mixtral of Experts|Mixtral of Experts|Routing analysis|Acknowledgements|Instructions for reporting errors|heading|
+attention|Attention Is All You Need|Attention Is All You Need|English Constituency Parsing|Attention Visualizations|Instructions for reporting errors|heading|
+nasa|Facts About Earth|Earth|Atmosphere|Kid-Friendly Earth|Follow NASA|heading|
+editorial|What is Free Software?|What is Free Software?|Beyond Software|Footnote||heading|
+js|Quotes to Scrape|Quotes to Scrape|Albert Einstein|Marilyn Monroe|Login|heading|
+news|Web Content Accessibility Guidelines (WCAG) 2.2 is a W3C Recommendation|Web Content Accessibility Guidelines|Accessibility Guidelines Working Group|WCAG 2.2|Related RSS feed|heading|
+release|Python 3.12.0|Python 3.12.0|And now for something completely different|Source release||heading|
+webb|NASA Reveals Webb Telescope’s First Images of Unseen Universe|The dawn of a new era|Carina Nebula|For a full array|Follow NASA|heading|

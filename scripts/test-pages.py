@@ -4,6 +4,9 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import ssl
+import secrets
+import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 import time
@@ -43,6 +46,7 @@ cli('-', data=b'<p>First</p>' + b'<br>' * 200_010, error='node limit')
 cli('file:///no', error='HTTP(S)')
 
 requests = []
+token = secrets.token_hex(16)
 
 
 class Pages(BaseHTTPRequestHandler):
@@ -53,6 +57,13 @@ class Pages(BaseHTTPRequestHandler):
         requests.append((self.path, self.headers['User-Agent']))
         path = self.path
         redirects = {'/start': 'dir/note', '/loop': '/loop', '/unsafe': 'file:///no'}
+        if path == '/robots.txt':
+            assert 'Authorization' not in self.headers
+            self.send_response(404)
+            self.end_headers()
+            return
+        if path == '/auth':
+            assert self.headers.get('Authorization') == 'Bearer '+token
         if path in redirects:
             self.send_response(302)
             self.send_header('Location', redirects[path])
@@ -72,6 +83,11 @@ class Pages(BaseHTTPRequestHandler):
             payload = b'<base href="/docs/"><link rel="canonical" href="page">' + payload
         if path == '/dir/note':
             payload = b'<base href="javascript:x">' + payload
+        if path == '/echo':
+            payload = ('<p>'+token+'</p>').encode()
+        if path == '/gzip':
+            self.send_header('Content-Encoding', 'gzip')
+            payload = gzip.compress(payload)
         if path == '/large':
             self.send_header('Content-Encoding', 'gzip')
             payload = gzip.compress(payload + b'x' * (5 * 1024 * 1024))
@@ -81,8 +97,18 @@ class Pages(BaseHTTPRequestHandler):
 
 
 with ThreadingHTTPServer(('127.0.0.1', 0), Pages) as server:
-    base = f'http://127.0.0.1:{server.server_port}'
+    scheme = 'http'
+    if '--tls' in sys.argv:
+        scheme = 'https'
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(sys.argv[-2], sys.argv[-1])
+        server.socket = context.wrap_socket(server.socket, server_side=True)
+    base = f'{scheme}://127.0.0.1:{server.server_port}'
+    os.environ['MARKULA_TEST_ORIGIN'] = base
     Thread(target=server.serve_forever, daemon=True).start()
+    if scheme == 'https':
+        cli(base + '/start', error='certificate')
+        os.environ['CURL_CA_BUNDLE'] = sys.argv[-2]
     offline = f'<base href="{base}/"><img src="/asset"><p><a href="here">local</a></p>'
     assert note('-', offline.encode())['markdown'] == '[local](here)\n'
     assert not requests
@@ -91,6 +117,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Pages) as server:
     obj = note(base + '/base')
     assert obj['url'] == base + '/docs/page' and f'[here]({base}/docs/map)' in obj['markdown'], obj
     assert [p for p, _ in requests] == ['/start', '/dir/note'] * 2 + ['/base'] * 2, requests
+    assert cli(base + '/gzip') == f'# Page\n\nSee [here]({base}/map).\n'
     for path, error in [('403', '403'), ('429', '429'), ('404', '404'), ('206', '206'),
                         ('pdf', 'expected HTML'), ('untyped', 'expected HTML'), ('unsafe', 'redirect'), ('loop', 'too many'),
                         ('cut', 'transfer failed'), ('large', '5 MiB'), ('slow', 'timed out')]:
@@ -98,4 +125,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Pages) as server:
         cli('--json', base + '/' + path, error=error)
         assert [p for p, _ in requests] == ['/' + path] * (5 if path == 'loop' else 1), requests
         assert all('Markula' in ua for _, ua in requests)
+    if scheme == 'https':
+        os.environ['SSL_CERT_FILE'] = sys.argv[-2]
+        assert '# Page' in cli('--bearer', base+'/auth', data=token.encode())
+        cli('--bearer', base+'/echo', data=token.encode(), error='echoed credentials')
     server.shutdown()

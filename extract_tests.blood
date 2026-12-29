@@ -90,5 +90,5 @@ test "a semantic footnote is not a sidebar" {
 }
 
 test "hard breaks survive indentation and adjacent inline markup" {
-    assert extract("<p>北口<br>  <em>午前</em></p>") == "北口\\\n午前\n"
+    assert extract("<p>北口<br>  <em>午前</em></p>") == "北口\\\n*午前*\n"
 }

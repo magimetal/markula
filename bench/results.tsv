@@ -1,0 +1,97 @@
+id	tool	ms	peak	status	kept	leak	structure	title	link	tail_miss
+rfc	markula	2.82	3.98	0	3	0	1	1	1	0
+rfc	baseline	2.81	3.94	0	1	1	1	0	1	1
+rfc	defuddle	180.61	124.09	0	2	1	1	0	0	0
+go	markula	2.75	3.47	0	3	0	1	1	1	0
+go	baseline	2.7	3.41	0	3	1	1	0	1	0
+go	defuddle	130.77	101.16	0	3	0	1	0	1	0
+python	markula	3.28	5.05	0	3	0	1	1	1	0
+python	baseline	3.12	4.97	0	3	1	1	0	1	0
+python	defuddle	309.39	127.42	0	2	0	1	1	0	0
+mdn	markula	2.83	4.5	0	3	0	1	1	1	0
+mdn	baseline	2.8	4.44	0	3	1	0	1	1	0
+mdn	defuddle	176.04	125.27	0	1	0	1	1	1	1
+wai	markula	3.22	3.89	0	3	0	1	1	1	0
+wai	baseline	2.91	3.81	0	3	0	1	1	1	0
+wai	defuddle	139.5	117.48	0	2	0	1	0	0	0
+sqlite	markula	2.66	3.38	0	3	0	1	1	1	0
+sqlite	baseline	2.43	3.3	0	3	0	1	0	1	0
+sqlite	defuddle	123.23	93.2	0	3	1	1	1	0	0
+example	markula	2.43	3.03	0	3		1	1		0
+example	baseline	2.32	2.95	0	3		1	1		0
+example	defuddle	94.35	87.77	0	3		1	1		0
+json	markula	2.77	3.52	0	3		0	0		0
+json	baseline	2.45	3.41	0	2		0	0		0
+json	defuddle	141.59	106.75	0	3		1	0		0
+gofmt	markula	2.78	3.5	0	3	0	1	1		0
+gofmt	baseline	2.53	3.42	0	3	1	1	0		0
+gofmt	defuddle	129.67	100.94	0	3	0	1	0		0
+slices	markula	2.76	3.62	0	3	0	1	1		0
+slices	baseline	2.51	3.53	0	3	1	1	0		0
+slices	defuddle	144.17	118.53	0	3	0	1	0		0
+sql	markula	9.88	19.06	0	3	0	1	1		0
+sql	baseline	8.31	18.81	0	3	0	1	0		0
+sql	defuddle	470.51	305.81	0	3	1	1	1		0
+limits	markula	2.65	3.41	0	3	1	1	0		0
+limits	baseline	2.43	3.22	0	0	1	0	0		0
+limits	defuddle	116.46	92.7	0	3	1	1	0		0
+unicode	markula	3.54	4.36	0	3	0	1	1		0
+unicode	baseline	3.01	4.31	0	3	1	1	0		0
+unicode	defuddle	215.65	126.08	0	2	0	1	1		0
+sorting	markula	3.33	4.19	0	3	0	1	1		0
+sorting	baseline	3.29	4.11	0	3	1	1	0		0
+sorting	defuddle	200.49	123.67	0	2	0	1	1		0
+ja	markula	3.17	4.36	0	3	0	1	1		0
+ja	baseline	3.01	4.3	0	3	1	1	0		0
+ja	defuddle	202.66	127.88	0	1	0	1	1		0
+css	markula	4.08	7.02	0	3	0	1	1		0
+css	baseline	3.45	6.95	0	3	1	1	1		0
+css	defuddle	239.71	164.2	0	2	0	1	1		1
+zh	markula	3.11	4.8	0	3	0	1	1		0
+zh	baseline	2.95	4.72	0	3	1	1	1		0
+zh	defuddle	177.44	125.42	0	3	0	1	1		0
+wcag	markula	5.03	9.05	0	3		1	1		0
+wcag	baseline	4.1	8.97	0	1		1	1		1
+wcag	defuddle	431.24	196.42	0	3		1	1		0
+http	markula	9.62	17.06	0	3	0	1	1	1	0
+http	baseline	6.7	16.97	0	1	1	1	0	0	1
+http	defuddle	584.81	274.55	0	0	1	1	0	0	0
+atom	markula	2.89	4.06	0	3		1	0		0
+atom	baseline	2.72	3.98	0	3		1	0		0
+atom	defuddle	142.34	121.38	1	0		0	0		0
+cargo	markula	2.68	3.38	0	3	0	1	1		0
+cargo	baseline	2.48	3.31	0	3	0	1	1		0
+cargo	defuddle	118.23	93.59	0	3	0	1	0		0
+pep	markula	3.51	5	0	3		1	1		0
+pep	baseline	3.24	4.92	0	3		1	1		0
+pep	defuddle	285.08	127.88	0	2		1	1		0
+zen	markula	2.68	3.31	0	3		1	1		0
+zen	baseline	2.57	3.23	0	3		1	1		0
+zen	defuddle	129.23	101.73	0	3		1	1		0
+git	markula	2.73	3.81	0	3	1	1	0		0
+git	baseline	2.71	3.75	0	3	1	1	0		0
+git	defuddle	128.38	100.59	0	3	0	1	0		0
+science	markula	4.04	5.42	0	3	0	1	1		0
+science	baseline	3.75	5.33	0	3	0	1	1		0
+science	defuddle	269.45	132.72	0	2	0	1	1		0
+attention	markula	3.9	6.03	0	3	0	1	1		0
+attention	baseline	3.61	5.92	0	3	0	1	1		0
+attention	defuddle	327.17	166.16	0	2	0	1	1		0
+nasa	markula	3.92	6.19	0	3	0	1	0		0
+nasa	baseline	3.71	6.12	0	3	0	1	0		0
+nasa	defuddle	214.09	127.44	0	3	0	1	1		0
+editorial	markula	2.92	3.72	0	3		1	0		0
+editorial	baseline	2.73	3.64	0	3		1	0		0
+editorial	defuddle	143.76	114.45	0	3		1	0		0
+js	markula	2.74	3.11	0	1	1	1	1		1
+js	baseline	2.41	3.02	0	1	1	1	1		1
+js	defuddle	112.7	91.17	0	0	1	0	1		0
+news	markula	3.33	3.38	0	3	0	1	1		0
+news	baseline	3.11	3.28	0	3	0	1	1		0
+news	defuddle	139.78	104.12	0	3	0	0	1		0
+release	markula	3.46	3.86	0	3		1	1		0
+release	baseline	3.19	3.73	0	3		1	1		0
+release	defuddle	168.02	123.31	0	3		1	0		0
+webb	markula	3.91	5.33	0	3	0	1	1		0
+webb	baseline	3.52	5.25	0	3	0	1	1		0
+webb	defuddle	199.55	125.84	0	3	0	0	1		0

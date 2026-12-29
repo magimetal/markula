@@ -8,25 +8,75 @@ priv fn ad(name: str) -> bool {
 }
 
 priv fn footnote(doc: dom.Document, id: base.NodeId) -> bool {
-    if !doc.is_element(id, base.atom.ASIDE) { return false }
-    doc.attr(id, base.atom.ROLE) is .Some(role) && role == "doc-footnote"
+    let node = doc.at(id)
+    if node.id == base.NO_ATOM { return false }
+    if doc.attr(id, base.atom.ROLE) is .Some(role) && (role == "doc-footnote" || role == "doc-endnote") { return true }
+    let key = doc.atoms.text(node.id)
+    node.name == base.atom.LI && (key.starts_with("fn") || key.starts_with("footnote-"))
+}
+
+priv fn clutter(name: str) -> bool {
+    match name {
+        "article-footer" | "post-footer" | "post-navigation" | "pagination" | "pager" |
+        "related" | "related-posts" | "related-articles" | "related-content" | "article-card" |
+        "menu" | "navbar" | "newsletter" | "share-buttons" | "headerlink" | "permalink" | "pilcrow" | "footnote-backref" => true
+        _ => ad(name)
+    }
+}
+
+priv fn sibling(doc: dom.Document, id: base.NodeId, forward: bool) -> base.NodeId {
+    let at = id
+    while at.is_some() {
+        at = if forward { doc.at(at).next } else { doc.at(at).prev }
+        if at.is_some() && doc.at(at).kind is .Element { break }
+    }
+    at
+}
+
+// A linked subheading in a nested article after prose usually describes
+// another story. Don't apply the heuristic to a link directory or the lead.
+priv fn card(doc: dom.Document, id: base.NodeId) -> bool {
+    let prev = sibling(doc, id, false)
+    if prev.is_none() || !doc.is_element(prev, base.atom.P) { return false }
+    let first = doc.at(id).first
+    while first.is_some() && !(doc.at(first).kind is .Element) { first = doc.at(first).next }
+    if first.is_none() { return false }
+    let tag = doc.at(first).name
+    tag == base.atom.A || (heading_level(tag) > 1 && doc.find(first, base.atom.A).is_some())
 }
 
 priv fn skip(doc: dom.Document, id: base.NodeId, site: bool) -> bool {
     let node = doc.at(id)
     if !(node.kind is .Element) { return false }
     match doc.atoms.text(node.name) {
+        "a" if doc.attr(id, base.atom.HREF) is .Some(href) && href.starts_with("#") => {
+            let text = doc.text_content(id).trim()
+            if text == "¶" || text == "#" || text == "🔗" { return true }
+        }
+        "article" if card(doc, id) => return true
         "aside" if !footnote(doc, id) => return true
-        "nav" | "footer" | "script" | "style" | "template" | "noscript" | "iframe" | "button" | "form" => return true
-        "header" if site => return true
+        "nav" | "script" | "style" | "template" | "noscript" | "iframe" | "button" | "form" => return true
+        "footer" if !doc.is_element(node.parent, base.atom.BLOCKQUOTE) => return true
+        "header" if site && doc.is_element(node.parent, base.atom.BODY) => {
+            let next = sibling(doc, id, true)
+            if next.is_none() || !doc.is_element(next, base.atom.ARTICLE) { return true }
+        }
+        "h1" if doc.find(id, base.atom.A).is_some() => {
+            let next = sibling(doc, id, true)
+            if next.is_some() && doc.is_element(next, base.atom.H1) && doc.text_content(id).trim() != doc.text_content(next).trim() { return true }
+        }
+        "p" if node.first.is_some() && doc.find(id, base.atom.BR).is_some() && doc.find(id, base.atom.A).is_some() => {
+            let label = doc.text_content(id).trim()
+            if label.starts_with("Next article:") || label.starts_with("Previous article:") { return true }
+        }
         _ => {}
     }
     if node.attrs.is_empty() { return false }
-    if doc.has_attr(id, base.atom.HIDDEN) || ad(doc.atoms.text(node.id)) { return true }
+    if doc.has_attr(id, base.atom.HIDDEN) || clutter(doc.atoms.text(node.id)) { return true }
     if doc.attr(id, base.atom.ARIA_HIDDEN) is .Some(hidden) && hidden == "true" { return true }
-    if doc.attr(id, base.atom.ROLE) is .Some(role) && (role == "navigation" || role == "contentinfo") { return true }
+    if doc.attr(id, base.atom.ROLE) is .Some(role) && (role == "navigation" || role == "contentinfo" || role == "doc-backlink") { return true }
     for name in node.classes {
-        if ad(doc.atoms.text(name)) { return true }
+        if clutter(doc.atoms.text(name)) { return true }
     }
     false
 }
@@ -67,8 +117,11 @@ priv fn select_content(doc: dom.Document) -> base.NodeId {
     if body.is_none() || skip(doc, body, false) { return base.NO_NODE }
     let best = body
     let score: u64 = 0
+    let covered: u64 = 0
+    let fallback = body
     let total: u64 = 0
     let starts: Vec<u64> = []
+    let boundary: u64 = 0
     let walk = Walk { id: doc.at(body).first }
     while walk.id.is_some() && walk.id != body {
         let node = doc.at(walk.id)
@@ -77,17 +130,24 @@ priv fn select_content(doc: dom.Document) -> base.NodeId {
             advance(mut walk, doc, false)
             continue
         }
+        // A div inside a quote, list, or table isn't a document candidate.
+        if node.first.is_some() && (tag == base.atom.BLOCKQUOTE || tag == base.atom.TABLE ||
+            tag == base.atom.OL || tag == base.atom.UL || tag == base.atom.FIGURE || tag == base.atom.DL) {
+            if walk.leaving { boundary -= 1 } else { boundary += 1 }
+        }
+        if tag == base.atom.MAIN || (tag == base.atom.ARTICLE && fallback == body) { fallback = walk.id }
         if node.kind is .Text {
             let length = node.text.trim_view().len()
             total += length
             if length > 0 && doc.at(node.parent).name == base.atom.P { total += 16 }
         }
-        let factor = weight(tag)
-        if node.first.is_some() && factor > 0 {
+        let factor = if doc.attr(walk.id, base.atom.ROLE) is .Some(role) && role == "main" { 3 } else { weight(tag) }
+        if boundary == 0 && node.first.is_some() && factor > 0 {
             if walk.leaving {
                 let size = total - (starts.pop() ?? total)
                 if size * factor > score {
                     score = size * factor
+                    covered = size
                     best = walk.id
                 }
             } else {
@@ -96,12 +156,11 @@ priv fn select_content(doc: dom.Document) -> base.NodeId {
         }
         advance(mut walk, doc, true)
     }
-    // An article may share its heading with the surrounding main.
-    let parent = doc.at(best).parent
-    if doc.is_element(parent, base.atom.MAIN) {
-        let prev = doc.at(best).prev
-        while prev.is_some() && !(doc.at(prev).kind is .Element) { prev = doc.at(prev).prev }
-        if prev.is_some() && doc.is_element(prev, base.atom.H1) { return parent }
+    if score == 0 { return fallback }
+    // A section is a chapter, not a document. When no semantic container
+    // won, retain other body prose too, but don't promote link-only menus.
+    if score == covered * 2 && total > covered {
+        if doc.is_element(best, base.atom.SECTION) || total - covered > 128 || covered < 1024 { return body }
     }
     best
 }
@@ -126,7 +185,18 @@ priv fn convert(input: str, page: str) -> Note fails { Problem } {
     if root.is_some() {
         let base_url = metadata(doc, page, mut note)
         let md = markdown(doc, root, base_url)
-        if !md.title.is_empty() { note.title = .Some(md.title) }
+        if !md.title.is_empty() {
+            // Prefer the matching page title over a numbered first chapter.
+            let chapter = md.title.byte(0) >= '0' && md.title.byte(0) <= '9' && md.title.contains(". ")
+            if !chapter || note.title.is_none() {
+                let title = note.title ?? ""
+                let prefix = "${md.title}: "
+                // Some standards put a document number and a name in adjacent H1s.
+                if title.starts_with(prefix) && md.out.contains("# ${title[prefix.len()..title.len()]}\n") {
+                    note.title = .Some(title[prefix.len()..title.len()].clone())
+                } else { note.title = .Some(md.title) }
+            }
+        }
         note.markdown = md.out
     }
     if note.markdown.is_empty() { fail Problem { message: "no readable content" } }
