@@ -1,0 +1,9 @@
+namespace markula
+
+test "the parser recovers unclosed paragraphs and decodes entities once" {
+    let input = "<nav>Shop</nav><article><p>Café &amp; tea<p> &amp;lt;</article>"
+    let doc = html.parse_text(input, html.Options {})
+    let article = doc.find(doc.root, base.atom.ARTICLE)
+    assert article.is_some()
+    assert doc.text_content(article) == "Café & tea &lt;"
+}

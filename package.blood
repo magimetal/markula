@@ -1,0 +1,21 @@
+Package {
+    name: "markula"
+    toolchain: "0.0.22"
+    deps: [
+        Dep { name: "html", source: .Git {
+            url: "https://github.com/context-dot-dev/blood-browser.git"
+            rev: "b19ecb0e0e1c3501ef0f910569a9e6e826faf8fb"
+            path: "pkg/html"
+        } }
+        Dep { name: "dom", source: .Git {
+            url: "https://github.com/context-dot-dev/blood-browser.git"
+            rev: "b19ecb0e0e1c3501ef0f910569a9e6e826faf8fb"
+            path: "pkg/dom"
+        } }
+        Dep { name: "base", source: .Git {
+            url: "https://github.com/context-dot-dev/blood-browser.git"
+            rev: "b19ecb0e0e1c3501ef0f910569a9e6e826faf8fb"
+            path: "pkg/base"
+        } }
+    ]
+}

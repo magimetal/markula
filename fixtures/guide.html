@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Export a route | Trail Docs</title></head>
+<body>
+  <aside><nav><a href="/intro">Overview</a><a href="/install">Installation</a></nav></aside>
+  <main>
+    <h1>Export a route</h1>
+    <p>Choose a format for the <code>export</code> command.</p>
+    <ul>
+      <li><a href="/gpx">GPX for GPS devices</a></li>
+      <li><a href="/geojson">GeoJSON for maps</a></li>
+    </ul>
+    <div class="example">
+      <button>Copy code</button>
+      <pre><code class="language-sh"><span>for</span> route in *.gpx; do
+  trail export "$route" &gt; "$route.json"
+done</code></pre>
+    </div>
+    <p>Existing files are overwritten.</p>
+  </main>
+  <footer><a href="/edit">Edit this page</a></footer>
+</body>
+</html>
