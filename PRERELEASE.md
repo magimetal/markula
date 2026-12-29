@@ -4,7 +4,7 @@ A Markdown vampire written in Blood. This first alpha turns HTML into Markdown o
 
 ## Downloads
 
-- **macOS arm64** — Apple Silicon, macOS 15+. Ad-hoc signed only, **not Developer ID signed or notarized**. Gatekeeper may block the download. Build from source if necessary.
+- **macOS arm64** — Apple Silicon, macOS 15+. Verify the executable’s Developer ID Application signature (Teragon Technologies LLC, team `875MNH5UWQ`) and Apple notarization online. Standalone executables cannot carry a stapled ticket.
 - **Linux x86_64** — glibc build tested on Ubuntu 24.04 under x86_64 emulation, not on native x86_64 hardware. No musl build.
 
 Download the matching archive and its `.sha256` file. In the download directory:

@@ -42,7 +42,7 @@ Once **v0.1.0-alpha.1** is published, download the archive for your platform and
 
 | Platform | Archive | Notes |
 |---|---|---|
-| Apple Silicon, macOS 15+ | `markula-0.1.0-alpha.1-macos-arm64.tar.gz` | Ad-hoc signed only. **Not Developer ID signed or notarized.** Gatekeeper may block it. |
+| Apple Silicon, macOS 15+ | `markula-0.1.0-alpha.1-macos-arm64.tar.gz` | Official builds require Developer ID signing and Apple notarization. First launch may need internet access. Local builds are ad-hoc only. |
 | Linux x86_64, glibc | `markula-0.1.0-alpha.1-linux-x86_64.tar.gz` | Tested on Ubuntu 24.04 under x86_64 emulation, not on native hardware. No musl build. |
 
 Run this in the download directory. It checks the archive before extracting it and keeps the optional Python adapter beside the executable.

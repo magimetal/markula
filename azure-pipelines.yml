@@ -1,0 +1,76 @@
+# Manual signing only. Restrict protected Azure resources to reviewed main runs.
+trigger: none
+pr: none
+
+# Azure resolves Secure File references before loading the variable group.
+parameters:
+  - name: certificateFile
+    displayName: Developer ID Application certificate (Secure File name or ID)
+    type: string
+  - name: apiKeyFile
+    displayName: App Store Connect key (Secure File name or ID)
+    type: string
+
+jobs:
+  - job: SignMarkula
+    condition: and(succeeded(), eq(variables['Build.Reason'], 'Manual'), eq(variables['Build.SourceBranch'], 'refs/heads/main'), eq(variables['Build.Repository.Name'], 'magimetal/markula'))
+    pool:
+      name: k8s-mac
+      demands:
+        - Agent.OS -equals Darwin
+        - Agent.OSArchitecture -equals ARM64
+    variables:
+      - group: Teragon-Apple-Distribution
+      - name: BLOOD_TOOLCHAIN_AUTO
+        value: '0'
+      - name: MACOSX_DEPLOYMENT_TARGET
+        value: '15.0'
+    steps:
+      - checkout: self
+        clean: true
+        persistCredentials: false
+
+      - bash: bash scripts/setup-blood.sh
+        displayName: Ensure pinned Blood toolchain
+
+      - bash: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BUILD_SOURCEVERSION"
+          python3 -c 'import sys; sys.version_info >= (3, 12) or sys.exit("Python 3.12+ required for packaging")'
+          blood pkg fetch
+          blood test --release --guard
+          blood check
+          blood lint
+          blood build --release --frozen -o ./markula
+          ./scripts/test-cli.sh
+          python3 scripts/test-network.py
+          git diff --exit-code HEAD
+        displayName: Verify source revision, build and test Markula
+
+      - task: InstallAppleCertificate@2
+        name: signingCert
+        inputs:
+          certSecureFile: ${{ parameters.certificateFile }}
+          certPwd: '$(APPLE_CERTIFICATE_PASSWORD)'
+          keychain: temp
+          setUpPartitionIdACLForPrivateKey: true
+
+      - task: DownloadSecureFile@1
+        name: notaryKey
+        inputs:
+          secureFile: ${{ parameters.apiKeyFile }}
+
+      - bash: bash scripts/sign-macos.sh
+        displayName: Sign, notarize and verify the packaged executable
+        env:
+          DEVELOPER_ID_APPLICATION: $(signingCert.signingIdentity)
+          SIGNING_KEYCHAIN: $(signingCert.keychainPath)
+          NOTARY_KEY_PATH: $(notaryKey.secureFilePath)
+          APPLE_API_KEY_ID: $(APPLE_API_KEY_ID)
+          APPLE_API_ISSUER_ID: $(APPLE_API_ISSUER_ID)
+          APPLE_TEAM_ID: $(APPLE_TEAM_ID)
+          APPLE_SIGNING_IDENTITY: $(APPLE_SIGNING_IDENTITY)
+
+      - publish: $(Build.ArtifactStagingDirectory)
+        artifact: macOS
+        displayName: Save the verified archive and checksum to this run
