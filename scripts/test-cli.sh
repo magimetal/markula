@@ -46,6 +46,12 @@ grep -q 'UTF-8' "$tmp/err"
 run 1 - < "$tmp/invalid.html"
 grep -q 'UTF-8' "$tmp/err"
 
+run 2 crawl
+grep -qi 'usage' "$tmp/err"
+run 2 crawl https://example.org --max-pages 0
+grep -q 'max-pages' "$tmp/err"
+run 2 crawl https://example.org --output notes --json
+grep -q 'output' "$tmp/err"
 run 2 --bad-flag
 grep -q 'bad-flag' "$tmp/err"
 run 2 </dev/null

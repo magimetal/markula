@@ -29,6 +29,6 @@ form.onsubmit = event => {
   const link = document.createElement('a');
   const scores = Object.fromEntries(new FormData(form));
   link.href = URL.createObjectURL(new Blob([JSON.stringify({id:data.id,batch:data.batch,sha256:data.sha256,scores})], {type:'application/json'}));
-  link.download = data.id+'-scores.json'; link.click();
+  link.download = data.batch+'-'+data.id+'-scores.json'; link.click();
 };
 </script>

@@ -30,6 +30,8 @@ for path, allowed in [('hidden',False), ('%68idden',False), ('hidden/a',True), (
 assert normalize('https://EXAMPLE.ORG:443/a/../b#x') == 'https://example.org/b'
 
 seen = []
+sitemaps = ['/map.xml']
+
 class Site(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -41,7 +43,8 @@ class Site(BaseHTTPRequestHandler):
         data = b'<p>Private</p>'
         if path == '/robots.txt':
             kind = 'text/plain'
-            data = f'User-agent: *\nDisallow: /private\nSitemap: {base}/map.xml'.encode()
+            maps = ''.join(f'Sitemap: {base + path if path.startswith("/") else path}\n' for path in sitemaps)
+            data = ('User-agent: *\nDisallow: /private\n'+maps).encode()
         elif path == '/':
             data = b'''<h1>Home</h1><p>Intro</p><a href='/private'>No</a>
             <a href='//localhost:9/no'>External</a><a href='/a/../two#x'>Two</a>
@@ -50,6 +53,18 @@ class Site(BaseHTTPRequestHandler):
             data = b"<h1>Two</h1><p>End</p><a href='/three'>Three</a>"
         elif path == '/map.xml':
             data = f'<urlset><url><loc>{base}/two</loc></url></urlset>'.encode()
+        elif path == '/comment.xml':
+            data = f'<?xml version="1.0"?><urlset><!-- sitemap --><url><loc>{base}/two</loc></url></urlset>'.encode()
+        elif path == '/unsafe.xml':
+            data = f'<!DOCTYPE urlset [<!ENTITY x "{base}/two">]><urlset><url><loc>&x;</loc></url></urlset>'.encode()
+        elif path == '/app/':
+            data = b'''<main>Home</main><script>
+                if (location.hash === '#/docs/install') document.querySelector('main').innerHTML = '<h1>Install</h1><p>Run setup.</p>';
+            </script>'''
+        elif path in ('/delayed', '/stuck'):
+            data = b'<main>Loading...</main>'
+            if path == '/delayed':
+                data += b'''<script>setTimeout(() => document.querySelector('main').innerHTML = '<h1>Report</h1><p>Complete.</p>', 950)</script>'''
         elif path == '/js':
             data = f'''<main></main><script>
             fetch('/private');fetch('http://localhost:{self.server.server_port}/foreign');
@@ -115,5 +130,20 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Site) as server:
             assert [p for p,_ in seen] == ['/robots.txt','/js'], seen
         print('Render (1 warmup + 3 runs, including pacing):', statistics.median(times[1:]), 's')
         call('--render', base+'/empty', '--timeout','3', status=1)
+        routed = call('--json', '--render', base+'/app/#/docs/install', '--timeout', '8')
+        assert [p for p,_ in seen] == ['/robots.txt','/app/'], seen
+        delayed = call('--render', base+'/delayed', '--timeout', '8')
+        assert json.loads(routed)['markdown'] == '# Install\n\nRun setup.\n', (routed, delayed)
+        assert json.loads(routed)['url'] == base+'/app/#/docs/install'
+        assert delayed == '# Report\n\nComplete.\n', delayed
+        call('--render', base+'/stuck', '--timeout', '3', status=1)
+    for maps, selected in [(['/comment.xml'], '/comment.xml'),
+                           (['https://other.invalid/map.xml', '/private', '/map.xml'], '/map.xml'),
+                           (['/unsafe.xml'], '/unsafe.xml')]:
+        sitemaps[:] = maps
+        lines = call('crawl', base+'/seed', '--sitemap', '--json').splitlines()
+        extra = [] if selected == '/unsafe.xml' else ['/two']
+        assert [p for p,_ in seen] == ['/robots.txt',selected,'/seed'] + extra, seen
+        assert [json.loads(line)['url'] for line in lines] == [base+path for path in ['/seed']+extra]
     server.shutdown()
 print('Network tests passed')

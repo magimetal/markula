@@ -233,6 +233,12 @@ def extract(binary, session, url, data, as_json, token=None):
     return p.stdout
 
 
+class SitemapBuilder(ElementTree.TreeBuilder):
+    def doctype(self, name, pubid, system):
+        # Refuse DTDs (including entity declarations), not XML comments.
+        raise ValueError('sitemap DTDs are not supported')
+
+
 def crawl(binary, session, args):
     queue, scheduled, visited = deque(), set(), set()
 
@@ -251,14 +257,23 @@ def crawl(binary, session, args):
     if not queue:
         raise Stop('robots exclusion')
     if args.sitemap and args.depth:
-        for link in session.robots.sitemaps[:1]:
+        for link in session.robots.sitemaps:
             try:
-                _, _, xml = session.get(normalize(link))
-                if b'<!' not in xml and b'\0' not in xml:
-                    for loc in ElementTree.fromstring(xml).findall('{*}url/{*}loc'):
-                        add(loc.text or '', session.site, 1)
+                sitemap = normalize(link)
+            except ValueError:
+                continue
+            if origin(sitemap) != session.site or not session.robots.allows(sitemap):
+                continue
+            try:
+                _, _, xml = session.get(sitemap)
+                parser = ElementTree.XMLParser(target=SitemapBuilder())
+                tree = ElementTree.fromstring(xml, parser=parser)
+                for loc in tree.findall('{*}url/{*}loc'):
+                    if loc.text:
+                        add(loc.text.strip(), session.site, 1)
             except (ElementTree.ParseError, ValueError):
                 pass
+            break
     saved = attempts = 0
     if args.output:
         args.output.mkdir(parents=True, exist_ok=True)
@@ -287,7 +302,7 @@ def crawl(binary, session, args):
     return int(not saved)
 
 
-def render(session, url, headers, data):
+def render(session, url, headers, data, fragment):
     try:
         from playwright.sync_api import sync_playwright, Error
     except ImportError:
@@ -332,25 +347,34 @@ def render(session, url, headers, data):
                 context.route('**/*', route)
                 context.route_web_socket('**/*', lambda ws: ws.close())
                 tab = context.new_page()
-                tab.goto(url, wait_until='domcontentloaded', timeout=session.left()*1000)
-                # Wait for visible text and a quiet DOM, without waiting for analytics/network-idle.
-                tab.wait_for_function('''() => {
-                    if (!document.body?.innerText.trim()) return false;
+                # The transport and robots check use only the resource URL.
+                # Hash routers, however, need the fragment from the first script.
+                navigation = url + '#' + fragment if fragment else url
+                tab.goto(navigation, wait_until='domcontentloaded', timeout=session.left()*1000)
+                # Quiet placeholder text isn't a completed article. Require a
+                # stable, non-busy content region within the same deadline.
+                tab.wait_for_function(r'''() => {
+                    const area = document.querySelector('main, [role="main"], article') || document.body;
+                    const text = area?.innerText.trim();
+                    if (!text || area.closest('[aria-busy="true"]') ||
+                        /^(?:loading|please wait)\s*(?:[.…]+)?$/im.test(text)) {
+                        window.__markulaText = null;
+                        return false;
+                    }
                     const now = performance.now();
-                    if (!window.__markulaObserver) {
+                    if (window.__markulaText !== text) {
+                        window.__markulaText = text;
                         window.__markulaLast = now;
-                        window.__markulaObserver = new MutationObserver(() => window.__markulaLast = performance.now());
-                        window.__markulaObserver.observe(document.body, {subtree:true, childList:true, characterData:true});
                     }
                     return now - window.__markulaLast > 450;
-                }''', timeout=session.left()*1000)
+                }''', polling=100, timeout=session.left()*1000)
                 session.left()
-                if normalize(tab.url) != url:
+                if normalize(tab.url) != url or (fragment and urlsplit(tab.url).fragment != fragment):
                     raise Stop('unexpected navigation')
                 dom = tab.content().encode()
                 if len(dom) > MAX:
                     raise Stop('rendered DOM exceeds 5 MiB')
-                return dom
+                return navigation, dom
             finally:
                 browser.close()
     except Error:
@@ -365,20 +389,31 @@ def main(binary, argv):
     parser.add_argument('--bearer', action='store_true')
     parser.add_argument('--sitemap', action='store_true')
     parser.add_argument('--output', type=Path)
-    parser.add_argument('--depth', type=int, default=1)
-    parser.add_argument('--max-pages', type=int, default=10)
+    parser.add_argument('--depth', type=int)
+    parser.add_argument('--max-pages', type=int)
     parser.add_argument('--max-bytes', type=int, default=20*1024**2)
     parser.add_argument('items', nargs='+')
     args = parser.parse_args(argv)
     single = args.render or args.bearer
-    if (args.render and args.bearer or args.output and args.json or
-            (single and (len(args.items) != 1 or args.output or args.sitemap)) or
-            (not single and (len(args.items) != 2 or args.items[0] != 'crawl'))):
-        return 2
+    if args.render and args.bearer:
+        parser.error('--render and --bearer cannot be combined')
+    if args.output and args.json:
+        parser.error('choose either --output or --json')
+    if single:
+        if len(args.items) != 1:
+            parser.error('expected one URL')
+        if args.output or args.sitemap or args.depth is not None or args.max_pages is not None:
+            parser.error('--output, --sitemap, --depth and --max-pages require crawl')
+    elif len(args.items) != 2 or args.items[0] != 'crawl':
+        parser.error('expected crawl URL')
+    args.depth = 1 if args.depth is None else args.depth
+    args.max_pages = 10 if args.max_pages is None else args.max_pages
     seconds = (20 if single else 90) if args.timeout is None else args.timeout
-    if not (1 <= seconds <= (60 if single else 600) and 0 <= args.depth <= 5 and
-            1 <= args.max_pages <= 100 and 1 <= args.max_bytes <= 100*1024**2):
-        return 2
+    for option, value, low, high in [('--timeout', seconds, 1, 60 if single else 600),
+                                     ('--depth', args.depth, 0, 5), ('--max-pages', args.max_pages, 1, 100),
+                                     ('--max-bytes', args.max_bytes, 1, 100*1024**2)]:
+        if not low <= value <= high:
+            parser.error(f'{option} must be between {low} and {high}')
     args.url = normalize(args.items[-1])
     def timeout(*_):
         raise Stop('session timed out')
@@ -399,7 +434,8 @@ def main(binary, argv):
     url, headers, data = page(session, args.url, token=token)
     Links(data, headers)
     if args.render:
-        data = render(session, url, headers, data)
+        fragment = quote(urlsplit(args.items[-1]).fragment, safe="!#$%&'()*+,-./:;=?@[]^_~|")
+        url, data = render(session, url, headers, data, fragment)
         Links(data, headers)
     result = extract(binary, session, url, data, args.json, token)
     sys.stdout.buffer.write(result)

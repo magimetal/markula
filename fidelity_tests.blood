@@ -51,3 +51,97 @@ test "a repeated reference has a single list definition and no backlink" {
 test "avoid credentials and preserve code in link labels" {
     assert extract("<p><a href='https://x:y@example.org/'>no</a> <a href='api'><code>f()</code></a></p>") == "no [`f()`](api)\n"
 }
+
+test "a heading permalink is not an outbound card" {
+    let html = "<main><p>Updated Monday</p><article><h2>Results<a href='#results'>¶</a></h2><p>This is the report body.</p></article></main>"
+    assert extract(html) == "Updated Monday\n\n## Results\n\nThis is the report body.\n"
+}
+
+test "a linked reference in a nested article is still prose" {
+    let html = "<article><p>First chapter.</p><article><p>Read the <a href='/proof'>proof</a>.</p></article></article>"
+    assert extract(html) == "First chapter.\n\nRead the [proof](/proof).\n"
+}
+
+test "a list item does not become a footnote by name alone" {
+    let html = "<ol><li id='fn-keys'>Press Fn.</li><li id='fn-lock'>Hold Esc.</li><li>Save.</li></ol>"
+    assert extract(html) == "1. Press Fn.\n2. Hold Esc.\n3. Save.\n"
+    assert extract("<ul><li id='fn1'>One</li><li id='footnote-two'>Two</li></ul>") == "- One\n- Two\n"
+}
+
+test "a restaurant menu is content, not site navigation" {
+    let html = "<article><h1>Dinner</h1><div class='menu'><a href='/'>Home</a></div><section id='menu'><h2>Mains</h2><p>Risotto</p></section></article>"
+    assert extract(html) == "# Dinner\n\n## Mains\n\nRisotto\n"
+}
+
+test "the space after an inner closing mark survives" {
+    assert extract("<em>Go <strong>right</strong> now.</em>") == "*Go **right** now.*\n"
+    assert extract("<strong>Stop <s>here</s> please</strong>") == "**Stop ~~here~~ please**\n"
+}
+
+test "decorative linked images leave neither links nor stray spaces" {
+    let html = "<p>Map<a href='/x'><img src='x' alt=''></a>.</p><a href='/big'><img src='small' alt='Map'></a>"
+    assert extract(html) == "Map.\n\n[![Map](small)](/big)\n"
+}
+
+test "a quote and code stay in the item that introduced them" {
+    let html = "<ul><li>Report<blockquote><p>First</p><p>Last</p></blockquote><pre>  a\nb</pre></li><li>Done</li></ul>"
+    assert extract(html) == "- Report\n\n  > First\n  >\n  > Last\n\n  ```\n    a\n  b\n  ```\n- Done\n"
+}
+
+test "an item can begin with a quoted list" {
+    let html = "<ul><li><blockquote><ul><li>Quoted list</li></ul></blockquote></li></ul>"
+    assert extract(html) == "- >   - Quoted list\n"
+}
+
+test "a colon in the footnote label isn't a scheme" {
+    let html = "<p>Note<sup><a href='#fn:1'>1</a></sup>.</p><ol><li id='fn:1'>Example.</li></ol>"
+    assert extract(html) == "Note[^fn:1].\n\n[^fn:1]: Example.\n"
+}
+
+test "an ordered item can start with a quoted fence" {
+    assert extract("<ol start=12><li><blockquote><pre>a\nb</pre></blockquote></li></ol>") == "12. > ```\n    > a\n    > b\n    > ```\n"
+}
+
+test "local references retain their non-slug targets in either order" {
+    let html = "<article><p><a href='#part_2'>Next</a></p><section id='part_2'><h2>Details</h2><p id='old'>Example.</p></section><a href='#old'>Again</a></article>"
+    let md = extract(html)
+    assert md.contains("[Next](#part_2)") && md.contains("<a id=\"part_2\"></a>")
+    assert md.contains("[Again](#old)") && md.contains("<a id=\"old\"></a>")
+    assert md.contains("## Details") && md.contains("Example.")
+}
+
+test "a cross-reference to a keyboard instruction is not a footnote" {
+    let html = "<article><a href='#fn-keys'>Keys</a><ol><li id='fn-keys'>Press Fn.</li><li>Save.</li></ol></article>"
+    let md = extract(html)
+    assert md.contains("[Keys](#fn-keys)") && md.contains("2. Save.") && !md.contains("[^")
+}
+
+test "a meaningful linked heading follows an update" {
+    let html = "<main><p>Updated.</p><article><h2 id='r'><a href='#r' class='permalink'>Results</a></h2><p>Report.</p></article></main>"
+    let md = extract(html)
+    assert md.contains("Results") && md.contains("Report.") && md.contains("<a id=\"r\"></a>")
+}
+
+test "an inline source at the start of an article is not a standalone teaser" {
+    let html = "<article><p>Summary.</p><article><a href='/src'>Source</a> and analysis.</article></article>"
+    assert extract(html).contains("[Source](/src) and analysis.")
+}
+
+test "percent-encoded links refer to decoded and escaped IDs" {
+    let html = "<main><p><a href='#caf%C3%A9'>Here</a></p><h2 id='café'>Coffee</h2></main>"
+    assert extract(html).contains("<a id=\"café\"></a>")
+    let unsafe = "<a href='#x%22%20onclick%3D%22y'>Next</a><p id='x&quot; onclick=&quot;y'>Data</p>"
+    assert extract(unsafe).contains("<a id=\"x&quot; onclick=&quot;y\"></a>")
+}
+
+test "preserve a named destination and an ancestor target on a selected article" {
+    let html = "<body id='top'><article><p><a href='#label'>Next</a></p><a name='label'></a><p>Here</p><a href='#top'>Back</a></article></body>"
+    let md = extract(html)
+    assert md.starts_with("<a id=\"top\"></a>") && md.contains("<a id=\"label\"></a>")
+}
+
+test "a referenced paragraph in a note survives without unrelated sidebar content" {
+    let html = "<article><p>See <a href='#detail'>note</a>.</p><aside><p id='detail'>An exception.</p></aside><aside><p>Offer</p></aside></article>"
+    let md = extract(html)
+    assert md.contains("[note](#detail)") && md.contains("<a id=\"detail\"></a>") && md.contains("An exception.") && !md.contains("Offer")
+}

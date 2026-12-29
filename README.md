@@ -40,7 +40,7 @@ The heading lives inside an article header. Strip every header and the title dis
 ./markula --json https://example.org/
 ```
 
-File and stdin inputs stay offline and keep relative links. URL input uses system `curl` (7.63+ with HTTPS and compression support) with certificate verification. Markula checks each redirect and resolves links against the final URL or a valid HTML `<base href>`. This mode never follows article links, loads assets or runs scripts.
+File and stdin inputs stay offline and keep relative links. For same-document links, Markula keeps referenced HTML IDs and named anchors in the note. Markdown viewers that strip inline HTML may discard those targets. URL input uses system `curl` (7.63+ with HTTPS and compression support) with certificate verification. Markula checks each redirect and resolves links against the final URL or a valid HTML `<base href>`. This mode never follows article links, loads assets or runs scripts.
 
 - HTTP(S) only, no embedded credentials. At most four redirects, four seconds to connect, eight seconds per hop and ten seconds total for the transfers.
 - Up to 5 MiB per decoded response. The final response must be HTTP 200, UTF-8 and `text/html` or `application/xhtml+xml`. All input modes reject documents cut off by the 200,000-node parser limit.
@@ -94,7 +94,7 @@ Install Python [Playwright](https://playwright.dev/python/) (tested with 1.66.1)
 ./markula --render https://quotes.toscrape.com/js/ --timeout 20
 ```
 
-Each invocation starts a fresh headless session, waits for document readiness and 450 ms of quiet after visible text appears, then extracts the serialized DOM. The overall timeout defaults to 20 seconds (max 60). Only same-origin GETs for scripts, styles and data are served, through the checked adapter. The request budget is 24 intercepted requests including the document, plus policy and redirect hops. Service workers, downloads and WebSockets aren't needed. Remote code still runs: don't use this as an isolation boundary for hostile sites. Third-party assets, long-running apps, shadow roots, interaction and lazy loading can all affect completeness.
+Each invocation starts a fresh headless session. Hash routes are preserved for browser navigation but never sent to the server. Markula waits for stable text in the main content for at least 450 ms and rejects unresolved loading placeholders or busy regions at timeout. This is a heuristic: delayed updates without a loading indicator can still arrive too late. The overall timeout defaults to 20 seconds (max 60). Only same-origin GETs for scripts, styles and data are served, through the checked adapter. The request budget is 24 intercepted requests including the document, plus policy and redirect hops. Service workers, downloads and WebSockets aren't needed. Remote code still runs: don't use this as an isolation boundary for hostile sites. Third-party assets, long-running apps, shadow roots, interaction and lazy loading can all affect completeness.
 
 ### Authorized HTTPS integration
 
