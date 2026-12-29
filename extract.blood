@@ -7,11 +7,17 @@ priv fn ad(name: str) -> bool {
     }
 }
 
+priv fn footnote(doc: dom.Document, id: base.NodeId) -> bool {
+    if !doc.is_element(id, base.atom.ASIDE) { return false }
+    doc.attr(id, base.atom.ROLE) is .Some(role) && role == "doc-footnote"
+}
+
 priv fn skip(doc: dom.Document, id: base.NodeId, site: bool) -> bool {
     let node = doc.at(id)
     if !(node.kind is .Element) { return false }
     match doc.atoms.text(node.name) {
-        "nav" | "aside" | "footer" | "script" | "style" | "template" | "noscript" | "iframe" => return true
+        "aside" if !footnote(doc, id) => return true
+        "nav" | "footer" | "script" | "style" | "template" | "noscript" | "iframe" | "button" | "form" => return true
         "header" if site => return true
         _ => {}
     }
@@ -25,50 +31,104 @@ priv fn skip(doc: dom.Document, id: base.NodeId, site: bool) -> bool {
     false
 }
 
-// Count visible prose, not markup or the size of a heading. Even one sentence counts.
-priv fn prose(doc: dom.Document, root: base.NodeId) -> u64 {
-    let size: u64 = 0
-    let id = doc.at(root).first
-    while id.is_some() {
-        let node = doc.at(id)
-        if skip(doc, id, false) || heading_level(node.name) > 0 {
-            id = doc.next_skipping(id, root)
-            continue
-        }
-        if node.kind is .Text { size += node.text.trim_view().len() }
-        id = doc.next_in(id, root)
-    }
-    size
+// Walk enter/leave events without using the call stack for untrusted HTML depth.
+@derive(Copy)
+priv struct Walk {
+    id: base.NodeId
+    leaving: bool = false
 }
 
-// Compare disjoint candidates. Fall back to the enclosing region if all are empty.
-priv fn best_region(doc: dom.Document, root: base.NodeId, tag: base.Atom) -> base.NodeId {
-    let site = doc.at(root).name == base.atom.BODY
-    let best = root
-    let largest: u64 = 0
-    let id = doc.at(root).first
-    while id.is_some() {
-        if skip(doc, id, site) {
-            id = doc.next_skipping(id, root)
-        } else if doc.is_element(id, tag) {
-            let size = prose(doc, id)
-            if size > largest {
-                best = id
-                largest = size
-            }
-            id = doc.next_skipping(id, root)
-        } else {
-            id = doc.next_in(id, root)
+priv fn advance(mut w: Walk, doc: dom.Document, descend: bool) {
+    let node = doc.at(w.id)
+    if descend && !w.leaving && node.first.is_some() {
+        w.id = node.first
+    } else if node.next.is_some() {
+        w.id = node.next
+        w.leaving = false
+    } else {
+        w.id = node.parent
+        w.leaving = true
+    }
+}
+
+// At equal size prefer an article, then main. A bigger surrounding story
+// can still beat a nested teaser. Leave equal scores with the inner container.
+priv fn weight(tag: base.Atom) -> u64 {
+    if tag == base.atom.ARTICLE { return 4 }
+    if tag == base.atom.MAIN { return 3 }
+    if tag == base.atom.DIV || tag == base.atom.SECTION { return 2 }
+    0
+}
+
+// Score each container by subtracting its entry count from the running total.
+// Links neither earn points (a menu can dwarf the post) nor cost any (docs).
+priv fn select_content(doc: dom.Document) -> base.NodeId {
+    let body = doc.find(doc.root, base.atom.BODY)
+    if body.is_none() || skip(doc, body, false) { return base.NO_NODE }
+    let best = body
+    let score: u64 = 0
+    let total: u64 = 0
+    let starts: Vec<u64> = []
+    let walk = Walk { id: doc.at(body).first }
+    while walk.id.is_some() && walk.id != body {
+        let node = doc.at(walk.id)
+        let tag = node.name
+        if !walk.leaving && (skip(doc, walk.id, false) || tag == base.atom.A || heading_level(tag) > 0) {
+            advance(mut walk, doc, false)
+            continue
         }
+        if node.kind is .Text {
+            let length = node.text.trim_view().len()
+            total += length
+            if length > 0 && doc.at(node.parent).name == base.atom.P { total += 16 }
+        }
+        let factor = weight(tag)
+        if node.first.is_some() && factor > 0 {
+            if walk.leaving {
+                let size = total - (starts.pop() ?? total)
+                if size * factor > score {
+                    score = size * factor
+                    best = walk.id
+                }
+            } else {
+                starts.push(total)
+            }
+        }
+        advance(mut walk, doc, true)
+    }
+    // An article may share its heading with the surrounding main.
+    let parent = doc.at(best).parent
+    if doc.is_element(parent, base.atom.MAIN) {
+        let prev = doc.at(best).prev
+        while prev.is_some() && !(doc.at(prev).kind is .Element) { prev = doc.at(prev).prev }
+        if prev.is_some() && doc.is_element(prev, base.atom.H1) { return parent }
     }
     best
 }
 
-priv fn extract(input: str) -> str {
-    let doc = html.parse_text(input, html.Options {})
-    let body = doc.find(doc.root, base.atom.BODY)
-    if body.is_none() || skip(doc, body, false) { return "" }
-    let main = best_region(doc, body, base.atom.MAIN)
-    let article = best_region(doc, main, base.atom.ARTICLE)
-    markdown(doc, article, article == body)
+priv struct Problem { message: str }
+
+// parse_text returns the prefix on a node cutoff; never publish that as a note.
+priv fn parse(input: str, limit: u64) -> dom.Document fails { Problem } {
+    let doc = dom.Document.new()
+    let parser = html.Parser.new(html.Options { max_nodes: limit })
+    parser.feed_text(mut doc, input)
+    parser.finish()
+    while !(parser.run(mut doc) is .Done) {}
+    if parser.is_cut() { fail Problem { message: "HTML exceeds the $limit node limit" } }
+    doc
+}
+
+priv fn convert(input: str, page: str) -> Note fails { Problem } {
+    let doc = parse(input, 200_000)?
+    let root = select_content(doc)
+    let note = Note {}
+    if root.is_some() {
+        let base_url = metadata(doc, page, mut note)
+        let md = markdown(doc, root, base_url)
+        if !md.title.is_empty() { note.title = .Some(md.title) }
+        note.markdown = md.out
+    }
+    if note.markdown.is_empty() { fail Problem { message: "no readable content" } }
+    note
 }

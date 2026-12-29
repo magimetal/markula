@@ -16,88 +16,226 @@ priv struct Markdown {
     out: str = ""
     line: str = ""
     title: str = ""
+    heading: str = ""
     level: u64 = 0
     space: bool = false
-    link: base.NodeId = base.NO_NODE
-    label_open: bool = false
+    hard_break: bool = false
+    // Zero is an unordered list; otherwise the next item number.
+    lists: Vec<u64> = []
+    marker: str = ""
+    tight: bool = false
 }
 
 priv fn Markdown.flush(mut md: Markdown) {
-    if !md.line.is_empty() && !(md.level == 1 && md.line == md.title) {
-        if md.level == 1 && md.title.is_empty() { md.title = md.line.clone() }
-        if !md.out.is_empty() { md.out.push("\n") }
+    if !md.line.is_empty() && !(md.level == 1 && md.heading == md.title) {
+        if md.level == 1 && md.title.is_empty() { md.title = md.heading.clone() }
+        if !md.out.is_empty() && !md.tight { md.out.push("\n") }
+        if !md.marker.is_empty() { md.out.push(md.marker) }
         if md.level > 0 {
             md.out.push("######"[0..md.level])
             md.out.push(" ")
         }
         md.out.push(md.line)
         md.out.push("\n")
+        md.tight = !md.lists.is_empty()
+        md.marker.clear()
     }
     md.line.clear()
+    md.heading.clear()
     md.level = 0
     md.space = false
+    md.hard_break = false
 }
 
-// Delay spaces and link markers until there's text to put after them.
+priv fn Markdown.separate(mut md: Markdown) {
+    if !md.line.is_empty() {
+        if md.hard_break { md.line.push("\\\n") }
+        else if md.space { md.line.push(" ") }
+    }
+    md.space = false
+    md.hard_break = false
+}
+
 priv fn Markdown.text(mut md: Markdown, text: str) {
     let at: u64 = 0
     while at < text.len() {
         let (start, end) = text.next_word(at)
         if start > at { md.space = true }
         if start == end { break }
-        if md.space && !md.line.is_empty() { md.line.push(" ") }
-        md.space = false
-        if md.link.is_some() && !md.label_open {
-            md.line.push("[")
-            md.label_open = true
-        }
+        md.separate()
         md.line.push(text[start..end])
         at = end
     }
 }
 
-priv fn Markdown.close_link(mut md: Markdown, href: str) {
-    if md.label_open {
-        if href.contains(" ") || href.contains("(") || href.contains(")") {
-            md.line.push("](<$href>)")
-        } else {
-            md.line.push("]($href)")
+// Collect visible text only in atomic spans, never in the enclosing page.
+priv fn visible(doc: dom.Document, root: base.NodeId) -> str {
+    let text = ""
+    let id = doc.at(root).first
+    while id.is_some() {
+        if skip(doc, id, false) {
+            id = doc.next_skipping(id, root)
+            continue
         }
+        let node = doc.at(id)
+        if node.kind is .Text { text.push(node.text) }
+        if node.name == base.atom.BR { text.push("\n") }
+        id = doc.next_in(id, root)
     }
-    md.link = base.NO_NODE
-    md.label_open = false
+    text
 }
 
-priv fn markdown(doc: dom.Document, root: base.NodeId, site: bool) -> str {
-    let md = Markdown {}
-    let id = doc.at(root).first
-    // Use the DOM's parent links instead of recursing on HTML depth.
-    let entering = true
-    while id.is_some() && id != root {
-        let node = doc.at(id)
-        if !entering {
-            if block(node.name) && md.link.is_none() { md.flush() }
-            if id == md.link && doc.attr(id, base.atom.HREF) is .Some(href) {
-                md.close_link(href.trim_view())
-            }
-        } else if !skip(doc, id, site) {
-            if node.kind is .Text { md.text(node.text) }
-            if node.name == base.atom.BR { md.space = true }
-            if node.first.is_some() {
-                if block(node.name) && md.link.is_none() {
-                    md.flush()
-                    md.level = heading_level(node.name)
-                }
-                if node.name == base.atom.A && doc.attr(id, base.atom.HREF) is .Some(href) && !href.trim_view().is_empty() {
-                    md.link = id
-                }
-                id = node.first
-                continue
+priv fn destination(value: str) -> str {
+    let href = value.trim_view()
+    for i in 0..href.len() {
+        let c = href.byte(i)
+        if c < 32 || c == 127 || c == '<' || c == '>' || c == '\\' { return "" }
+    }
+    // Only a colon before the first path/query/fragment delimiter starts a scheme.
+    for i in 0..href.len() {
+        let c = href.byte(i)
+        if c == '/' || c == '?' || c == '#' { break }
+        // Markdown also decodes character references. Don't let a second
+        // decoding pass create a scheme delimiter in a relative path.
+        if c == '&' && (href[i..href.len()].starts_with("&colon;") || href[i..href.len()].starts_with("&#")) { return "" }
+        if c == ':' {
+            let scheme = href[0..i].clone()
+            match scheme.ascii_lower_str() {
+                "http" | "https" | "mailto" | "tel" => break
+                _ => return ""
             }
         }
-        entering = node.next.is_some()
-        id = if entering { node.next } else { node.parent }
+    }
+    href.clone()
+}
+
+priv fn Markdown.link(mut md: Markdown, doc: dom.Document, id: base.NodeId, base_url: str) {
+    let label = visible(doc, id)
+    if label.trim_view().is_empty() { return }
+    let href = if doc.attr(id, base.atom.HREF) is .Some(raw) { destination(raw) } else { "" }
+    if href.is_empty() {
+        md.text(label)
+        return
+    }
+    if href.starts_with("#") && doc.atoms.find(href[1..href.len()]) is .Some(atom) {
+        let target = doc.by_id(doc.root, atom)
+        if target.is_some() && footnote(doc, target) {
+            md.separate()
+            md.line.push("[^${doc.atoms.text(atom)}]")
+            return
+        }
+    }
+    if !base_url.is_empty() {
+        let .Ok(url) = try std.url.resolve(base_url, href) else {
+            md.text(label)
+            return
+        }
+        href = url.text
+    }
+    md.separate()
+    md.line.push("[")
+    let text = label.trim_view()
+    if text.contains("[") || text.contains("]") || text.contains("\\") {
+        md.text(base.own(text).replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]"))
+    } else { md.text(text) }
+    if href.contains(" ") || href.contains("(") || href.contains(")") {
+        md.line.push("](<$href>)")
+    } else {
+        md.line.push("]($href)")
+    }
+}
+
+priv fn language(doc: dom.Document, id: base.NodeId) -> str {
+    for atom in doc.at(id).classes {
+        let name = doc.atoms.text(atom)
+        if name.starts_with("language-") && !name.contains("`") { return name[9..name.len()].clone() }
+    }
+    ""
+}
+
+priv fn Markdown.code(mut md: Markdown, doc: dom.Document, id: base.NodeId, pre: bool) {
+    let text = visible(doc, id)
+    if text.is_empty() { return }
+    let ticks = if pre { "```" } else { "`" }
+    let run: u64 = 0
+    for i in 0..text.len() {
+        run = if text.byte(i) == '`' { run + 1 } else { 0 }
+        if run == ticks.len() { ticks.push("`") }
+    }
+    if pre {
+        md.flush()
+        let code = doc.find(id, base.atom.CODE)
+        let lang = if code.is_some() { language(doc, code) } else { "" }
+        if lang.is_empty() { lang = language(doc, id) }
+        md.line.push("$ticks$lang\n")
+        md.line.push(text)
+        if !text.ends_with("\n") { md.line.push("\n") }
+        md.line.push(ticks)
+        md.flush()
+    } else {
+        md.separate()
+        let padded = text.starts_with(" ") && text.ends_with(" ") && !text.trim_view().is_empty()
+        let pad = if padded || text.starts_with("`") || text.ends_with("`") { " " } else { "" }
+        md.line.push("$ticks$pad$text$pad$ticks")
+    }
+}
+
+priv fn Markdown.item(mut md: Markdown) {
+    let depth = md.lists.len()
+    if depth == 0 { return }
+    md.marker = "    ".repeat(std.num.min(depth - 1, 32))
+    let n = md.lists[depth - 1]
+    if n == 0 { md.marker.push("- ") }
+    else {
+        md.marker.push("$n. ")
+        md.lists[depth - 1] += 1
+    }
+}
+
+priv fn markdown(doc: dom.Document, root: base.NodeId, base_url: str) -> Markdown {
+    let md = Markdown {}
+    let walk = Walk { id: doc.at(root).first }
+    let site = doc.at(root).name == base.atom.BODY
+    while walk.id.is_some() && walk.id != root {
+        let id = walk.id
+        let node = doc.at(id)
+        let tag = node.name
+        if !walk.leaving && skip(doc, id, site) {
+            advance(mut walk, doc, false)
+            continue
+        }
+        let list = tag == base.atom.UL || tag == base.atom.OL
+        if list || block(tag) || tag == base.atom.ASIDE { md.flush() }
+        if !walk.leaving && tag == base.atom.ASIDE && node.id != base.NO_ATOM && node.first.is_some() {
+            md.marker = "[^${doc.atoms.text(node.id)}]: "
+        }
+        if walk.leaving {
+            if list {
+                md.marker.clear()
+                let _ = md.lists.pop() ?? 0
+                md.tight = !md.lists.is_empty()
+            }
+        } else if node.kind is .Text { md.text(node.text) }
+        else if tag == base.atom.BR { md.hard_break = true }
+        else if tag == base.atom.A || tag == base.atom.CODE || tag == base.atom.PRE {
+            if tag == base.atom.A { md.link(doc, id, base_url) }
+            else { md.code(doc, id, tag == base.atom.PRE) }
+            advance(mut walk, doc, false)
+            continue
+        } else if list && node.first.is_some() {
+            let start: u64 = if tag == base.atom.OL { 1 } else { 0 }
+            if tag == base.atom.OL && doc.attr(id, base.atom.START) is .Some(n) {
+                let number = std.num.parse_u64(n) ?? 1
+                if number > 0 && number < 1_000_000_000 { start = number }
+            }
+            md.lists.push(start)
+        } else if tag == base.atom.LI { md.item() }
+        else if heading_level(tag) > 0 && node.first.is_some() {
+            md.level = heading_level(tag)
+            if md.level == 1 { md.heading = std.text.join(visible(doc, id).split_whitespace(), " ") }
+        }
+        advance(mut walk, doc, true)
     }
     md.flush()
-    md.out
+    md
 }

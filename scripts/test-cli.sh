@@ -27,6 +27,10 @@ run 0 fixtures/post.html
 diff -u fixtures/post.md "$tmp/out"
 run 0 - < fixtures/post.html
 diff -u fixtures/post.md "$tmp/out"
+for page in guide pier tide lantern; do
+    run 0 "fixtures/$page.html"
+    diff -u "fixtures/$page.md" "$tmp/out"
+done
 run 0 --help
 grep -q 'Usage: markula' "$tmp/out"
 
@@ -44,4 +48,7 @@ run 2 --bad-flag
 grep -q 'bad-flag' "$tmp/err"
 run 2 </dev/null
 run 2 one two
+run 2 --json
+run 2 --json --bad-flag
+python3 scripts/test-pages.py
 echo 'CLI tests passed.'

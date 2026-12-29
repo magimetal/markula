@@ -1,19 +1,28 @@
 namespace markula
 
-priv const USAGE: str = "Usage: markula FILE | markula - | markula --help\nRead UTF-8 HTML from FILE or stdin (-) and write Markdown to stdout."
+priv const USAGE: str = "Usage: markula [--json] FILE|-|URL\n       markula --help\nRead UTF-8 HTML from a file, stdin (-) or one HTTP(S) URL (requires curl).\nWrite Markdown to stdout. --json includes markdown, title, author, published and url."
 
-priv fn read_html(path: str) -> str needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
-    if path == "-" { return std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()? }
-    std.sys.Fs.read_text(path)?
+priv fn load(path: str) -> Note needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, std.sys.Clock } fails { Problem } {
+    if path.contains("://") { return fetch(path)? }
+    let input = try {
+        if path == "-" { std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()? }
+        else { std.sys.Fs.read_text(path)? }
+    } catch {
+        std.sys.IoError { kind, .. } => fail Problem { message: "cannot read input: ${kind.message()}" }
+        std.Malformed { .. } => fail Problem { message: "input is not valid UTF-8" }
+    }
+    convert(input, "")?
 }
 
-priv fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
-    if args.len() != 1 || args[0].is_empty() {
+priv fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, std.sys.Clock } fails { std.sys.IoError } {
+    let json = args.len() > 0 && args[0] == "--json"
+    let index: u64 = if json { 1 } else { 0 }
+    if args.len() != index + 1 || args[index].is_empty() {
         std.sys.Stdio.eprintln(USAGE)
         return 2
     }
-    let path = args[0]
-    if path == "--help" {
+    let path = args[index]
+    if !json && path == "--help" {
         std.sys.Stdio.write_out("$USAGE\n")?
         return 0
     }
@@ -21,23 +30,20 @@ priv fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { std.s
         std.sys.Stdio.eprintln("markula: unknown option $path\n$USAGE")
         return 2
     }
-    let source = if path == "-" { "stdin" } else { path }
-    let input = read_html(path) catch {
-        std.sys.IoError { kind, .. } => {
-            std.sys.Stdio.eprintln("markula: cannot read $source: ${kind.message()}")
-            return 1
-        }
-        std.Malformed { .. } => {
-            std.sys.Stdio.eprintln("markula: $source is not valid UTF-8")
+    let source = if path == "-" { "stdin" } else if path.contains("://") { "URL" } else { path }
+    let note = load(path) catch {
+        Problem { message } => {
+            std.sys.Stdio.eprintln("markula: $source: $message")
             return 1
         }
     }
-    let note = extract(input)
-    if note.is_empty() {
-        std.sys.Stdio.eprintln("markula: no readable content in $source")
-        return 1
+    if json {
+        let data = std.json.encode(note)
+        data.push("\n")
+        std.sys.Stdio.write_out(data)?
+    } else {
+        std.sys.Stdio.write_out(note.markdown)?
     }
-    std.sys.Stdio.write_out(note)?
     0
 }
 

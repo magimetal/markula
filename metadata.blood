@@ -1,0 +1,62 @@
+namespace markula
+
+@derive(std.Json)
+priv struct Note {
+    markdown: str = ""
+    title: Option<str> = .None
+    author: Option<str> = .None
+    published: Option<str> = .None
+    url: Option<str> = .None
+}
+
+priv fn web_url(base_url: str, value: str) -> Option<str> {
+    let raw = value.trim_view()
+    if raw.is_empty() { return .None }
+    let url = try {
+        if base_url.is_empty() { std.url.parse(raw)? } else { std.url.resolve(base_url, raw)? }
+    } catch { std.Malformed { .. } => return .None }
+    if (url.scheme != "https" && url.scheme != "http") || url.host.is_empty() || !url.userinfo.is_empty() { return .None }
+    .Some(url.text)
+}
+
+// Only consult the document head. A byline or canonical inside a card isn't the page's.
+priv fn metadata(doc: dom.Document, page: str, mut note: Note) -> str {
+    let head = doc.find(doc.root, base.atom.HEAD)
+    if !page.is_empty() { note.url = .Some(page.clone()) }
+    if head.is_none() { return page.clone() }
+    let base_url = page.clone()
+    let base_id = doc.find(head, base.atom.BASE)
+    if base_id.is_some() && doc.attr(base_id, base.atom.HREF) is .Some(href) {
+        if web_url(page, href) is .Some(url) { base_url = url }
+    }
+    let canonical: Option<str> = .None
+    let id = doc.at(head).first
+    while id.is_some() {
+        let node = doc.at(id)
+        if node.name == base.atom.TITLE && note.title.is_none() {
+            let title = std.text.join(doc.text_content(id).split_whitespace(), " ")
+            if !title.is_empty() { note.title = .Some(title) }
+        }
+        if node.name == base.atom.LINK && canonical.is_none() &&
+            doc.attr(id, base.atom.REL) is .Some(rel) && doc.attr(id, base.atom.HREF) is .Some(href) {
+            for token in rel.split_whitespace() {
+                if token.eq_ignore_ascii_case("canonical") { canonical = web_url(base_url, href) }
+            }
+        }
+        if node.name == base.atom.META && doc.attr(id, base.atom.CONTENT) is .Some(content) && !content.trim_view().is_empty() {
+            let key = if doc.attr(id, base.atom.NAME) is .Some(name) { base.own(name).ascii_lower_str() }
+                else if doc.attr(id, base.atom.PROPERTY) is .Some(prop) { base.own(prop).ascii_lower_str() } else { "" }
+            match key {
+                "og:title" => note.title = .Some(content.trim())
+                "author" => note.author = .Some(content.trim())
+                "article:author" if note.author.is_none() => note.author = .Some(content.trim())
+                "article:published_time" => note.published = .Some(content.trim())
+                "date" | "datepublished" if note.published.is_none() => note.published = .Some(content.trim())
+                _ => {}
+            }
+        }
+        id = node.next
+    }
+    if canonical.is_some() { note.url = canonical }
+    if page.is_empty() { "" } else { base_url }
+}

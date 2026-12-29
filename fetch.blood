@@ -1,0 +1,58 @@
+namespace markula
+
+priv const MAX_BYTES: u64 = 5 * 1024 * 1024
+priv const TOO_LARGE: str = "response exceeds 5 MiB"
+
+// One curl process per hop, no shell, config file, globbing or automatic redirects.
+// Keep status metadata on a separate pipe; even a binary body cannot forge it.
+priv fn fetch(input: str) -> Note needs { std.sys.Process, std.sys.Clock } fails { Problem } {
+    let .Some(url) = web_url("", input) else {
+        fail Problem { message: "expected an HTTP(S) URL without credentials" }
+    }
+    let deadline = std.sys.Clock.now() + 10_000_000_000
+    for hop in 0..=4 {
+        let now = std.sys.Clock.now()
+        if now >= deadline { fail Problem { message: "request timed out" } }
+        let cmd = std.sys.command("curl")
+        cmd.timeout_ns = deadline - now
+        cmd.args = ["-q", "--silent", "--fail", "--globoff", "--proto", "=http,https",
+            "--compressed", "--connect-timeout", "4", "--max-time", "8",
+            "--max-filesize", "$MAX_BYTES", "--user-agent", "Markula/0.1 (+https://github.com/magimetal/markula)",
+            "--write-out", "%{stderr}%{response_code}\n%{content_type}\n%{redirect_url}", "--url", url.clone()]
+        // curl's file-size limit alone does not bound decoded or chunked bodies.
+        let result = std.sys.run_bytes(cmd, MAX_BYTES) catch {
+            e => fail Problem { message: "cannot run curl: ${e.kind.message()}" }
+        }
+        if result.truncated { fail Problem { message: TOO_LARGE } }
+        if result.timed_out { fail Problem { message: "request timed out" } }
+        let .Code { code } = result.status else { fail Problem { message: "curl terminated unexpectedly" } }
+        let report = std.text.from_utf8(result.stderr) ?? ""
+        let fields = report.split("\n")
+        match code {
+            0 => {}
+            22 if !fields.is_empty() => fail Problem { message: "HTTP ${fields[0]}" }
+            28 => fail Problem { message: "request timed out" }
+            60 => fail Problem { message: "TLS certificate verification failed" }
+            63 => fail Problem { message: TOO_LARGE }
+            _ => fail Problem { message: "transfer failed (curl exit $code)" }
+        }
+        if fields.len() != 3 { fail Problem { message: "invalid curl response metadata" } }
+        let status = fields[0]
+        if status == "301" || status == "302" || status == "303" || status == "307" || status == "308" {
+            if hop == 4 { fail Problem { message: "too many redirects" } }
+            let .Some(next) = web_url("", fields[2]) else { fail Problem { message: "invalid or unsupported redirect" } }
+            url = next
+            continue
+        }
+        if status != "200" { fail Problem { message: "HTTP $status: expected a complete page" } }
+        let mime = fields[1].split(";")[0].trim()
+        if !mime.eq_ignore_ascii_case("text/html") && !mime.eq_ignore_ascii_case("application/xhtml+xml") {
+            fail Problem { message: "expected HTML, got Content-Type '$mime'" }
+        }
+        let html = std.text.from_utf8(result.stdout) catch {
+            std.Malformed { .. } => fail Problem { message: "response is not valid UTF-8" }
+        }
+        return convert(html, url)?
+    }
+    fail Problem { message: "too many redirects" }
+}

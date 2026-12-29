@@ -7,3 +7,8 @@ test "the parser recovers unclosed paragraphs and decodes entities once" {
     assert article.is_some()
     assert doc.text_content(article) == "Café & tea &lt;"
 }
+
+test "do not accept a parse cut short after readable prose" {
+    let input = "<article><p>Readable</p><p>Not the end</p></article>"
+    assert (try parse(input, 6)) is .Err(_)
+}

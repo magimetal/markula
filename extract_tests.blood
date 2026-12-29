@@ -1,5 +1,10 @@
 namespace markula
 
+priv fn extract(input: str) -> str {
+    let note = convert(input, "") catch { Problem { .. } => return "" }
+    note.markdown
+}
+
 test "keep the article header and inline spacing, not the site title" {
     let input = """
         <title>Night bus</title><header>Site</header>
@@ -45,4 +50,45 @@ test "keep one title and a relative link with spaces" {
         </article>
         """
     assert extract(input) == "# Title\n\nSee [a b](<../a b>).\n\n[Route](#route)\n"
+}
+
+test "main prose outweighs a nested card with a single link" {
+    let doc = html.parse_text("<main><h1>News</h1><p>The full article.</p><article><a href='/next'>Read more</a></article></main>", html.Options {})
+    assert doc.is_element(select_content(doc), base.atom.MAIN)
+}
+
+test "preserve the H1 just before an article and deduplicate by visible title" {
+    assert extract("<main><h1>North</h1> <article><p>Go.</p></article></main>") == "# North\n\nGo.\n"
+    assert extract("<article><h1><a href='/'>A title</a></h1><h1>A title</h1><p>Go.</article>") == "# [A title](/)\n\nGo.\n"
+}
+
+test "a menu must not outweigh the nearby prose when semantic markup fails" {
+    let html = "<main><a href='/'>Long menu label</a></main><div><p>Read me.</p><p>Note.</p></div>"
+    assert extract(html) == "Read me.\n\nNote.\n"
+}
+
+test "discard active destinations but keep labels and quote link brackets" {
+    let input = "<p><a href='JaVaScRiPt:alert(1)'>One</a> <a href='data:text/html,x'>two</a> <a href='/a'>a]b</a></p>"
+    assert extract("<p><a href='javascript&amp;colon;x'>Label</a></p>") == "Label\n"
+    assert extract(input) == "One two [a\\]b](/a)\n"
+}
+
+test "render inline and fenced code without buttons or delimiter collisions" {
+    let doc = html.parse_text("<article><button>Run</button><p>Use <code>a`b</code>.</p><pre><button>Copy</button><code class='language-sh'>  x &gt; y\n```</code></pre></article>", html.Options {})
+    let root = doc.find(doc.root, base.atom.ARTICLE)
+    assert markdown(doc, root, "").out == "Use ``a`b``.\n\n````sh\n  x > y\n```\n````\n"
+}
+
+test "link lists stay together, including nested items and the following paragraph" {
+    let input = "<main><ol start=2><li>A<ul><li><a href='x'>B</a></li></ul></li><li>C</li></ol><p>D.</p></main>"
+    assert extract(input) == "2. A\n    - [B](x)\n3. C\n\nD.\n"
+}
+
+test "a semantic footnote is not a sidebar" {
+    let input = "<article><p>A<sup><a href='#fn'>1</a></sup></p><aside>Ad</aside><aside role='doc-footnote' id='fn'>Note.</aside></article>"
+    assert extract(input) == "A[^fn]\n\n[^fn]: Note.\n"
+}
+
+test "hard breaks survive indentation and adjacent inline markup" {
+    assert extract("<p>北口<br>  <em>午前</em></p>") == "北口\\\n午前\n"
 }
