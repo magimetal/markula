@@ -3,5 +3,8 @@ Package {
     name: "markula"
     version: "0.1.0-alpha.2"
     caps: []
-    deps: [Dep { name: "bbdom", caps: [] }]
+    deps: [
+        Dep { name: "bbdom", caps: [] }
+        Dep { name: "html", source: .Blood, caps: [] }
+    ]
 }

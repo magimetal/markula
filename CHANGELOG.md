@@ -3,7 +3,7 @@
 ## 0.1.0-alpha.2 — unreleased
 
 - Use [Markula as a Blood library](https://github.com/magimetal/markula/tree/main/packages/markula). Call `markula.extract(html, base_url)` for Markdown and metadata without file or network access.
-- Build with Blood 0.0.26. Markula now uses Blood’s `html` package for character references and can share a project with Blood’s `http` client.
+- Build with Blood 0.0.26. Markula now uses Blood’s `html` package for character references and anchor IDs. It can share a project with Blood’s `http` client.
 - Keep the CLI’s inputs, flags and JSON output unchanged.
 
 ## 0.1.0-alpha.1 — first prerelease

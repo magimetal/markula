@@ -261,7 +261,7 @@ python3 scripts/test-network.py --render
 python3 scripts/live.py
 ```
 
-[Blood’s `html` package](https://github.com/anomalyco/blood/tree/v0.0.26/pkg/html) decodes character references. Markula builds the document tree with a [UTF-8 parser adapted from Blood Browser](https://github.com/magimetal/markula/blob/main/vendor/blood-browser/VENDOR.md).
+[Blood’s `html` package](https://github.com/anomalyco/blood/tree/v0.0.26/pkg/html) decodes character references and escapes anchor IDs. Markula builds the document tree with a [UTF-8 parser adapted from Blood Browser](https://github.com/magimetal/markula/blob/main/vendor/blood-browser/VENDOR.md).
 
 ## License
 

@@ -130,6 +130,8 @@ test "an inline source at the start of an article is not a standalone teaser" {
 test "percent-encoded links refer to decoded and escaped IDs" {
     let html = "<main><p><a href='#caf%C3%A9'>Here</a></p><h2 id='café'>Coffee</h2></main>"
     assert rendered(html).contains("<a id=\"café\"></a>")
+    let quoted = "<a href='#it%27s%26more'>Next</a><p id='it&#39;s&amp;more'>Data</p>"
+    assert rendered(quoted).contains("<a id=\"it&#39;s&amp;more\"></a>")
     let unsafe = "<a href='#x%22%20onclick%3D%22y'>Next</a><p id='x&quot; onclick=&quot;y'>Data</p>"
     assert rendered(unsafe).contains("<a id=\"x&quot; onclick=&quot;y\"></a>")
 }

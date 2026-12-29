@@ -313,8 +313,7 @@ priv fn Markdown.anchor(mut md: Markdown, doc: bbdom.Document, id: bbdom.NodeId)
         key = doc.atoms.find(name) ?? bbdom.NO_ATOM
     }
     if key == bbdom.NO_ATOM || !md.targets.remove(key.ix) { return }
-    let raw = doc.atoms.text(key)
-    let escaped = bbdom.own(raw).replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+    let escaped = html.escape_attr(bbdom.own(doc.atoms.text(key)))
     md.line.push("<a id=\"$escaped\"></a>")
     if heading_level(tag) > 0 || tag == bbdom.atom.TABLE || tag == bbdom.atom.PRE { md.flush() }
 }
