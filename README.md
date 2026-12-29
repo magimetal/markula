@@ -89,14 +89,14 @@ The symlink points into this checkout. Skip the last two lines to use `./markula
 
 #### From a prerelease archive
 
-Download the [v0.1.0-alpha.1](https://github.com/magimetal/markula/releases/tag/v0.1.0-alpha.1) archive and its `.sha256` file to the same directory. You won’t need Blood.
+Download your platform’s archive and matching `.sha256` file from [GitHub Releases](https://github.com/magimetal/markula/releases) into an empty directory. You won’t need Blood.
 
-| Platform | Downloads | Compatibility |
-|---|---|---|
-| Apple Silicon, macOS 15+ | [macOS archive](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.1/markula-0.1.0-alpha.1-macos-arm64.tar.gz) · [SHA-256](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.1/markula-0.1.0-alpha.1-macos-arm64.tar.gz.sha256) | Signed with Developer ID and notarized by Apple. First launch may need internet access. Local builds use ad hoc signing. |
-| Linux x86_64, glibc | [Linux archive](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.1/markula-0.1.0-alpha.1-linux-x86_64.tar.gz) · [SHA-256](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.1/markula-0.1.0-alpha.1-linux-x86_64.tar.gz.sha256) | Tested on Ubuntu 24.04 under x86_64 emulation only. No musl build. |
+| Platform | Compatibility |
+|---|---|
+| Apple Silicon, macOS 15+ | Signed with Developer ID and notarized by Apple. First launch may need internet access. Local builds use ad hoc signing. |
+| Linux x86_64, glibc | Tested on Ubuntu 24.04 under x86_64 emulation only. No musl build. |
 
-Run this in your download directory to verify the checksum and install Markula.
+Run this in the download directory to verify the checksum and install Markula. It also updates the symlink from a standard alpha.1 archive install.
 
 ```sh
 (
@@ -106,7 +106,12 @@ Run this in your download directory to verify the checksum and install Markula.
     'Linux x86_64') platform=linux-x86_64 ;;
     *) echo 'No archive for this platform' >&2; exit 1 ;;
   esac
-  name=markula-0.1.0-alpha.1-$platform
+  set -- markula-*-"$platform".tar.gz
+  if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+    echo 'Expected one Markula archive for this platform' >&2
+    exit 1
+  fi
+  name=${1%.tar.gz}
   if command -v sha256sum >/dev/null; then
     sha256sum -c "$name.tar.gz.sha256"
   else
@@ -114,7 +119,12 @@ Run this in your download directory to verify the checksum and install Markula.
   fi
   mkdir -p "$HOME/.local/bin" "$HOME/.local/lib"
   tar -xzf "$name.tar.gz" -C "$HOME/.local/lib"
-  ln -s "$HOME/.local/lib/$name/markula" "$HOME/.local/bin/markula"
+  bin="$HOME/.local/bin/markula"
+  if [ "$(readlink "$bin" 2>/dev/null || true)" = "$HOME/.local/lib/markula-0.1.0-alpha.1-$platform/markula" ]; then
+    ln -sfn "$HOME/.local/lib/$name/markula" "$bin"
+  else
+    ln -s "$HOME/.local/lib/$name/markula" "$bin"
+  fi
 )
 ```
 
@@ -129,7 +139,7 @@ markula --help
 If `~/.local/bin` isn’t on your `PATH`, add the `export` line to `~/.zshrc` or `~/.bashrc`.
 
 - To **upgrade from source**, update the checkout and rerun both Blood commands.
-- To **upgrade from an archive**, verify and extract the new version, then point the symlink at the new executable.
+- To **upgrade a custom archive install**, verify and extract the new version, then point the symlink at the new executable.
 - To **uninstall**, remove the `~/.local/bin/markula` symlink and, for archive installs, the versioned directory under `~/.local/lib/`.
 
 ### One page at a time
@@ -179,6 +189,8 @@ Don’t expose this CLI as a service for untrusted URLs.
 | `url` | HTTP(S) canonical URL, then the final URL or `--base`. Never a local path. |
 
 ## Benchmarks
+
+In the [alpha.2 comparison](https://github.com/magimetal/markula/blob/main/PRERELEASE.md#what-changed-on-32-saved-pages), peak memory fell from 18.89 to 15.58 MiB. Both versions produced identical Markdown and JSON on all 32 pages. The chart below shows the original alpha.1 run.
 
 <p align="center">
   <img src="assets/markula-benchmarks.webp" width="820" alt="Markula used less time and memory than Defuddle and kept 20 more text snippets. Full results follow.">

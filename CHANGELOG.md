@@ -1,10 +1,11 @@
 # Changelog
 
-## 0.1.0-alpha.2 — unreleased
+## 0.1.0-alpha.2 — Blood library
 
-- Use [Markula as a Blood library](https://github.com/magimetal/markula/tree/main/packages/markula). Call `markula.extract(html, base_url)` for Markdown and metadata without file or network access.
+- Use [Markula as a Blood library](https://github.com/magimetal/markula/tree/v0.1.0-alpha.2/packages/markula). Call `markula.extract(html, base_url)` for Markdown and metadata without file or network access.
 - Build with Blood 0.0.26. Markula now uses Blood’s `html` package for character references and anchor IDs. It can share a project with Blood’s `http` client.
-- Keep the CLI’s inputs, flags and JSON output unchanged.
+- Reserve space for large HTML documents up front. Peak memory fell from 18.89 MiB to 15.58 MiB on the [32-page benchmark](https://github.com/magimetal/markula/blob/v0.1.0-alpha.2/PRERELEASE.md#what-changed-on-32-saved-pages).
+- Keep the CLI’s inputs, flags and JSON fields unchanged.
 
 ## 0.1.0-alpha.1 — first prerelease
 
