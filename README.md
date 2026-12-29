@@ -83,6 +83,10 @@ If `~/.local/bin` isn’t already on your PATH, add the `export` line to your sh
 
 ## Benchmarks
 
+<p align="center">
+  <img src="assets/markula-benchmarks.webp" width="820" alt="Markula and Defuddle on 32 saved HTML pages. Markula took less time, used less peak memory and kept 20 more of the 96 required text snippets. Full results follow.">
+</p>
+
 We ran Markula v0.1.0-alpha.1 and [Defuddle](https://github.com/kepano/defuddle) 0.19.4 on the **same 32 saved HTML pages**. Markula had a shorter median runtime and lower peak memory use on every page in this run. Both tools missed some titles and kept some clutter.
 
 | Static CLI check | Markula | Defuddle |

@@ -16,7 +16,8 @@ if not target:
     raise SystemExit('Unsupported release host')
 version = re.search(r'^    version: "([0-9a-z.-]+)"$', Path('package.blood').read_text(), re.M)[1]
 name = f'markula-{version}-{target}'
-files = ['markula', 'markula_net.py', 'README.md', 'CHANGELOG.md', 'assets/markula.webp',
+files = ['markula', 'markula_net.py', 'README.md', 'CHANGELOG.md',
+         'assets/markula.webp', 'assets/markula-benchmarks.webp',
          'LICENSE', 'skills/markula/SKILL.md',
          'THIRD-PARTY-NOTICES.md', 'notices/blood/LICENSE', 'notices/blood/UNICODE-LICENSE.txt',
          'notices/blood/THIRD-PARTY-NOTICES.md', 'fixtures/post.html', 'fixtures/post.md',
