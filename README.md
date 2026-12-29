@@ -41,14 +41,14 @@ The symlink points into this checkout. Skip the last two lines to use `./markula
 
 ### From a prerelease archive
 
-Once v0.1.0-alpha.1 ships, download your archive and its `.sha256` file from [GitHub Releases](https://github.com/magimetal/markula/releases). You won’t need Blood.
+Download the [v0.1.0-alpha.1](https://github.com/magimetal/markula/releases/tag/v0.1.0-alpha.1) archive and its `.sha256` file to the same directory. You won’t need Blood.
 
-| Platform | Archive | Compatibility |
+| Platform | Downloads | Compatibility |
 |---|---|---|
-| Apple Silicon, macOS 15+ | `markula-0.1.0-alpha.1-macos-arm64.tar.gz` | Official builds require Developer ID signing and Apple notarization. First launch may need internet access. Local builds use ad hoc signing. |
-| Linux x86_64, glibc | `markula-0.1.0-alpha.1-linux-x86_64.tar.gz` | Tested on Ubuntu 24.04 under x86_64 emulation only. No musl build. |
+| Apple Silicon, macOS 15+ | [macOS archive](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.1/markula-0.1.0-alpha.1-macos-arm64.tar.gz) · [SHA-256](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.1/markula-0.1.0-alpha.1-macos-arm64.tar.gz.sha256) | Signed with Developer ID and notarized by Apple. First launch may need internet access. Local builds use ad hoc signing. |
+| Linux x86_64, glibc | [Linux archive](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.1/markula-0.1.0-alpha.1-linux-x86_64.tar.gz) · [SHA-256](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.1/markula-0.1.0-alpha.1-linux-x86_64.tar.gz.sha256) | Tested on Ubuntu 24.04 under x86_64 emulation only. No musl build. |
 
-In your download directory, run this to check the archive before installing it.
+Run this in your download directory to verify the checksum and install Markula.
 
 ```sh
 (
