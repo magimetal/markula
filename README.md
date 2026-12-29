@@ -7,6 +7,34 @@ Markula turns the useful part of an HTML page into Markdown. Give it a file, pip
 
 ## First bite
 
+**v0.1.0-alpha.1** is a prerelease. Choose the archive and its matching `.sha256` file from [GitHub Releases](https://github.com/magimetal/markula/releases):
+
+- `macos-arm64` — Apple Silicon, macOS 15+. **Not Developer ID signed or notarized.** Gatekeeper may block it. Build from source if you can't verify or run the download.
+- `linux-x86_64` — glibc Linux, tested on Ubuntu 24.04 under x86_64 emulation. Not a musl build.
+
+From the download directory, choose your platform and verify the archive before extracting:
+
+```sh
+platform=macos-arm64  # or linux-x86_64
+name=markula-0.1.0-alpha.1-$platform
+shasum -a 256 -c "$name.tar.gz.sha256"  # Linux: sha256sum -c "$name.tar.gz.sha256"
+# Continue only if verification succeeded.
+mkdir -p "$HOME/.local/bin" "$HOME/.local/lib"
+tar -xzf "$name.tar.gz" -C "$HOME/.local/lib"
+ln -s "$HOME/.local/lib/$name/markula" "$HOME/.local/bin/markula"
+export PATH="$HOME/.local/bin:$PATH"
+markula --version
+printf '<article><p>First bite.</p></article>' | markula -
+```
+
+Keep the archive contents together. The optional Python adapter lives beside the executable. To upgrade, verify and extract the new version, then replace **only the symlink you created** with one pointing at the new directory. To remove Markula, delete that symlink and its versioned directory under `~/.local/lib/`. Your saved notes are separate.
+
+### Agent skill
+
+The [Markula skill](skills/markula/SKILL.md) teaches agents how to choose an input, check the extracted note and use the optional network modes. Copy the `skills/markula` folder from the checkout or release archive into your agent’s skills directory. Keep `markula` on the agent’s PATH.
+
+### Build from source
+
 Install [Blood 0.0.22](https://github.com/anomalyco/blood/releases/tag/v0.0.22). From the repository root, fetch the pinned dependencies and build Markula:
 
 ```sh
@@ -14,7 +42,7 @@ blood pkg fetch
 blood build -o ./markula
 ```
 
-Pass a UTF-8 HTML file or use `-` for standard input. Run `./markula --help` for usage.
+Pass a UTF-8 HTML file or use `-` for standard input. Run `./markula --help` for usage. For an archive installation, use `markula` instead of `./markula` in the examples below.
 
 ```sh
 ./markula fixtures/post.html
@@ -74,7 +102,7 @@ For an article you can access, save its HTML or export the rendered document fro
 
 Only the modes below need the sibling [network adapter](markula_net.py) and Python 3.11+ on macOS or Linux. Install the adapter beside the executable. It sends HTML and the final URL back through the same Blood extractor. These modes fetch robots.txt first, follow only same-origin redirects, request uncompressed responses and reject unexpected encodings. Use only authorized URLs. Stop if a site requires login, payment, or a CAPTCHA. No browser profiles or cookie jars are imported.
 
-### A small crawl
+### A small crawl (experimental)
 
 ```sh
 ./markula crawl https://example.org/ --depth 2 --max-pages 25 --json
@@ -86,7 +114,7 @@ A single breadth-first queue follows same-origin links. Default output is Markdo
 - `--depth 1` (5), `--max-pages 10` (100 attempts), `--timeout 90` (600 seconds), `--max-bytes 20971520` (100 MiB total body budget, 5 MiB per response). Robots, sitemap and redirects use extra requests, not page slots.
 - At least one second between requests. Longer crawl delays are honored. Access denial, rate limiting or Retry-After stops the session instead of retrying. A missing robots.txt (404/410) permits crawling; policy fetch failures stop it. Rules use the Markula product token, wildcard fallback, longest matches and allow on ties. The crawler skips noindex pages and nofollow links. `--sitemap` tries the first declared same-origin XML URL set, not recursive indexes.
 
-### Pages that need JavaScript
+### Pages that need JavaScript (experimental)
 
 Install Python [Playwright](https://playwright.dev/python/) (tested with 1.66.1) in an active virtual environment **outside the checkout**. Use an existing Chrome or Chromium installation. No browser is downloaded by Markula.
 
@@ -94,11 +122,15 @@ Install Python [Playwright](https://playwright.dev/python/) (tested with 1.66.1)
 ./markula --render https://quotes.toscrape.com/js/ --timeout 20
 ```
 
-Each invocation starts a fresh headless session. Hash routes are preserved for browser navigation but never sent to the server. Markula waits for stable text in the main content for at least 450 ms and rejects unresolved loading placeholders or busy regions at timeout. This is a heuristic: delayed updates without a loading indicator can still arrive too late. The overall timeout defaults to 20 seconds (max 60). Only same-origin GETs for scripts, styles and data are served, through the checked adapter. The request budget is 24 intercepted requests including the document, plus policy and redirect hops. Service workers, downloads and WebSockets aren't needed. Remote code still runs: don't use this as an isolation boundary for hostile sites. Third-party assets, long-running apps, shadow roots, interaction and lazy loading can all affect completeness.
+Each invocation starts a fresh headless session. Hash routes are preserved for browser navigation but never sent to the server. Markula waits for at least 450 ms of stable text and checks for visible busy regions within the content. A loading placeholder alone is not enough. This is a heuristic: delayed updates without a loading indicator can still arrive too late. The operation timeout defaults to 20 seconds (max 60). Browser cleanup has up to two more seconds. Only same-origin GETs for scripts, styles and data are served, through the checked adapter. The request budget is 24 intercepted requests including the document, plus policy and redirect hops. Service workers, downloads and WebSockets aren't needed. Remote code still runs: don't use this as an isolation boundary for hostile sites. Third-party assets, long-running apps, shadow roots, interaction and lazy loading can all affect completeness.
 
 ### Authorized HTTPS integration
 
 If an API explicitly supports bearer authentication and returns HTML, pipe a short-lived, read-only token from a secret manager into `./markula --bearer https://example.org/private/note`. The token goes only to the requested HTTPS origin, never to robots.txt, a browser or the crawler. Don't put credentials in arguments, URLs, snapshots or reports. Treat the resulting note as private. A site may include sensitive data in its response.
+
+## License
+
+Markula is released under the [MIT License](LICENSE). See the [changelog](CHANGELOG.md) and [third-party notices](THIRD-PARTY-NOTICES.md).
 
 ## Known limits
 

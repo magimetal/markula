@@ -415,7 +415,7 @@ priv fn Markdown.render(mut md: Markdown, doc: dom.Document, root: base.NodeId, 
         } else if node.kind is .Text { md.text(node.text) }
         else if tag == base.atom.BR { md.hard_break = true }
         else if tag == base.atom.IMG { md.image(doc, id, base_url) }
-        else if tag == base.atom.DD && children { md.marker = ": " }
+        else if tag == base.atom.DD && children && md.marker.is_empty() { md.marker = ": " }
         else if tag == base.atom.A || tag == base.atom.CODE || tag == base.atom.PRE {
             if tag == base.atom.A { md.link(doc, id, base_url) }
             else { md.code(doc, id, tag == base.atom.PRE) }
@@ -445,8 +445,10 @@ priv fn Markdown.references(mut md: Markdown, doc: dom.Document, root: base.Node
     let id = doc.at(root).first
     let site = doc.is_element(root, base.atom.BODY)
     while id.is_some() {
-        let tag = doc.at(id).name
-        if tag == base.atom.CODE || tag == base.atom.PRE || skip(doc, id, site) {
+        let node = doc.at(id)
+        let tag = node.name
+        if tag == base.atom.CODE || tag == base.atom.PRE || skip(doc, id, site) ||
+            (node.id != base.NO_ATOM && md.definitions.contains(node.id.ix.to_u64())) {
             id = doc.next_skipping(id, root)
             continue
         }
@@ -468,7 +470,24 @@ priv fn Markdown.references(mut md: Markdown, doc: dom.Document, root: base.Node
 
 priv fn markdown(doc: dom.Document, root: base.NodeId, base_url: str) -> Markdown {
     let md = Markdown {}
+    let heading = base.NO_NODE
+    let prev = if doc.is_element(root, base.atom.BODY) { base.NO_NODE } else { sibling(doc, root, false) }
+    if prev.is_some() && doc.find(root, base.atom.H1).is_none() {
+        let h = if doc.is_element(prev, base.atom.HEADER) { doc.find(prev, base.atom.H1) } else { prev }
+        if h.is_some() && doc.is_element(h, base.atom.H1) && !skip(doc, prev, false) && !skip(doc, h, false) {
+            heading = h
+        }
+    }
+    if heading.is_some() { md.references(doc, heading) }
     md.references(doc, root)
+    // Discover the entire note chain before rendering. references enqueues
+    // an ID only on first insertion, so repeated references and cycles stop.
+    let next: u64 = 0
+    while next < md.notes.len() {
+        let note = md.notes[next]
+        md.references(doc, note)
+        next += 1
+    }
     // References to an enclosing element (e.g. the body's top-of-page ID)
     // lead to the start of the extracted document.
     if base_url.is_empty() && !md.targets.is_empty() {
@@ -479,23 +498,17 @@ priv fn markdown(doc: dom.Document, root: base.NodeId, base_url: str) -> Markdow
         }
         md.flush()
     }
-    let prev = if doc.is_element(root, base.atom.BODY) { base.NO_NODE } else { sibling(doc, root, false) }
-    if prev.is_some() && doc.find(root, base.atom.H1).is_none() {
-        let h = if doc.is_element(prev, base.atom.HEADER) { doc.find(prev, base.atom.H1) } else { prev }
-        if h.is_some() && doc.is_element(h, base.atom.H1) && !skip(doc, prev, false) && !skip(doc, h, false) {
-            md.level = 1
-            md.heading = std.text.join(visible(doc, h).split_whitespace(), " ")
-            md.render(doc, h, base_url)
-        }
+    if heading.is_some() {
+        md.level = 1
+        md.heading = std.text.join(visible(doc, heading).split_whitespace(), " ")
+        md.render(doc, heading, base_url)
     }
     md.render(doc, root, base_url)
     md.definition = true
-    let i: u64 = 0
-    while i < md.notes.len() {
+    for i in 0..md.notes.len() {
         let target = md.notes[i]
         md.marker = "[^${doc.atoms.text(doc.at(target).id)}]: "
         md.render(doc, target, base_url)
-        i += 1
     }
     md
 }

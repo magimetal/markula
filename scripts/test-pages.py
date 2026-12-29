@@ -45,6 +45,7 @@ cli('--json', 'fixtures/shell.html', error='no readable content')
 cli('-', data=b'<p>First</p>' + b'<br>' * 200_010, error='node limit')
 cli('file:///no', error='HTTP(S)')
 
+version = cli('--version').split()[1]
 requests = []
 token = secrets.token_hex(16)
 
@@ -124,7 +125,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Pages) as server:
         requests.clear()
         cli('--json', base + '/' + path, error=error)
         assert [p for p, _ in requests] == ['/' + path] * (5 if path == 'loop' else 1), requests
-        assert all('Markula' in ua for _, ua in requests)
+        assert all(ua.startswith(f'Markula/{version} ') for _, ua in requests)
     if scheme == 'https':
         os.environ['SSL_CERT_FILE'] = sys.argv[-2]
         assert '# Page' in cli('--bearer', base+'/auth', data=token.encode())

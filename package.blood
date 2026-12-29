@@ -1,5 +1,6 @@
 Package {
     name: "markula"
+    version: "0.1.0-alpha.1"
     entry: "markula.main"
     toolchain: "0.0.22"
     deps: [

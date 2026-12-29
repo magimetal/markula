@@ -11,7 +11,10 @@ from threading import Thread
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from markula_net import Robots, normalize
+from markula_net import Robots, UA, normalize
+
+version = subprocess.check_output(['./markula', '--version'], text=True).split()[1]
+assert UA.startswith(f'Markula/{version} ')
 
 policy = Robots('''User-agent: *
 Disallow: /
@@ -61,6 +64,17 @@ class Site(BaseHTTPRequestHandler):
             data = b'''<main>Home</main><script>
                 if (location.hash === '#/docs/install') document.querySelector('main').innerHTML = '<h1>Install</h1><p>Run setup.</p>';
             </script>'''
+        elif path == '/nested-busy':
+            data = b'''<main><section aria-busy="true">Preparing notes</section></main><script>
+                setTimeout(() => {
+                    const section = document.querySelector('section');
+                    section.innerHTML = '<h1>Report</h1><p>Complete.</p>';
+                    section.setAttribute('aria-busy', 'false');
+                }, 950);
+            </script>'''
+        elif path == '/loading-heading':
+            data = b'''<main><h1>Reference</h1><h2>Loading</h2><p>Load a file.</p>
+                <div hidden aria-busy="true"></div></main>'''
         elif path in ('/delayed', '/stuck'):
             data = b'<main>Loading...</main>'
             if path == '/delayed':
@@ -136,7 +150,12 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Site) as server:
         assert json.loads(routed)['markdown'] == '# Install\n\nRun setup.\n', (routed, delayed)
         assert json.loads(routed)['url'] == base+'/app/#/docs/install'
         assert delayed == '# Report\n\nComplete.\n', delayed
-        call('--render', base+'/stuck', '--timeout', '3', status=1)
+        assert call('--render', base+'/nested-busy', '--timeout', '8') == delayed
+        assert call('--render', base+'/loading-heading', '--timeout', '5') == '# Reference\n\n## Loading\n\nLoad a file.\n'
+        for _ in range(2):
+            start = time.monotonic()
+            call('--render', base+'/stuck', '--timeout', '3', status=1)
+            assert time.monotonic() - start < 7, 'timeout cleanup exceeded grace period'
     for maps, selected in [(['/comment.xml'], '/comment.xml'),
                            (['https://other.invalid/map.xml', '/private', '/map.xml'], '/map.xml'),
                            (['/unsafe.xml'], '/unsafe.xml')]:

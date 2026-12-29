@@ -33,6 +33,10 @@ for page in guide pier tide lantern; do
 done
 run 0 bench/dispatch.html
 diff -u bench/dispatch.md "$tmp/out"
+run 0 --version
+version=$(sed -n 's/^ *version: "\(.*\)"/\1/p' package.blood)
+test -n "$version" && test "$(cat "$tmp/out")" = "markula $version"
+run 2 --version extra
 run 0 --help
 grep -q 'Usage: markula' "$tmp/out"
 

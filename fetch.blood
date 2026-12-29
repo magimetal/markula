@@ -46,7 +46,7 @@ priv fn fetch(input: str) -> Note needs { std.sys.Process, std.sys.Clock, std.sy
         cmd.timeout_ns = deadline - now
         cmd.args = ["-q", "--noproxy", "*", "--connect-to", pin, "--silent", "--fail", "--globoff", "--proto", "=http,https",
             "--compressed", "--connect-timeout", "4", "--max-time", "8",
-            "--max-filesize", "$MAX_BYTES", "--user-agent", "Markula/0.2 (+https://github.com/magimetal/markula)",
+            "--max-filesize", "$MAX_BYTES", "--user-agent", "Markula/$VERSION (+https://github.com/magimetal/markula)",
             "--write-out", "%{stderr}%{response_code}\n%{content_type}\n%{redirect_url}", "--url", url.clone()]
         // curl's file-size limit alone does not bound decoded or chunked bodies.
         let result = std.sys.run_bytes(cmd, MAX_BYTES) catch {

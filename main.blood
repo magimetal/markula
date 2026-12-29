@@ -1,6 +1,7 @@
 namespace markula
 
-priv const USAGE: str = "Usage: markula [--json] FILE|-|URL\n       markula [--json] --base URL FILE|-\n       markula [--json] --render URL [--timeout SECONDS]\n       markula [--json] --bearer URL  (HTTPS; read token from stdin)\n       markula crawl URL [--depth N] [--max-pages N] [--timeout SECONDS]\n                     [--max-bytes N] [--sitemap] [--output DIR | --json]\n       markula --help\nRead UTF-8 HTML from a file, stdin (-) or one HTTP(S) URL (requires curl).\nWrite Markdown to stdout. --json includes markdown, title, author, published and url."
+priv const VERSION: str = "0.1.0-alpha.1"
+priv const USAGE: str = "Usage: markula [--json] FILE|-|URL\n       markula [--json] --base URL FILE|-\n       markula [--json] --render URL [--timeout SECONDS]\n       markula [--json] --bearer URL  (HTTPS; read token from stdin)\n       markula crawl URL [--depth N] [--max-pages N] [--timeout SECONDS]\n                     [--max-bytes N] [--sitemap] [--output DIR | --json]\n       markula --help | --version\nRendering and crawling are experimental.\nRead UTF-8 HTML from a file, stdin (-) or one HTTP(S) URL (requires curl).\nWrite Markdown to stdout. --json includes markdown, title, author, published and url."
 
 priv fn load(path: str, page: str) -> Note needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, std.sys.Clock, std.sys.Env, std.sys.Dns } fails { Problem } {
     if path.contains("://") { return fetch(path)? }
@@ -15,6 +16,10 @@ priv fn load(path: str, page: str) -> Note needs { std.sys.Fs, std.sys.Stdio, st
 }
 
 priv fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, std.sys.Clock, std.sys.Env, std.sys.Dns } fails { std.sys.IoError } {
+    if args.len() == 1 && args[0] == "--version" {
+        std.sys.Stdio.write_out("markula $VERSION\n")?
+        return 0
+    }
     let json = args.len() > 0 && args[0] == "--json"
     let index: u64 = if json { 1 } else { 0 }
     if args.len() > index && (args[index] == "crawl" || args[index] == "--render" || args[index] == "--bearer") {

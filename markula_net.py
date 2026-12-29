@@ -18,7 +18,8 @@ from urllib.parse import quote, urljoin, urlsplit, urlunsplit
 from xml.etree import ElementTree
 
 MAX = 5 * 1024**2
-UA = 'Markula/0.2 (+https://github.com/magimetal/markula)'
+VERSION = '0.1.0-alpha.1'
+UA = f'Markula/{VERSION} (+https://github.com/magimetal/markula)'
 
 
 class Stop(Exception):
@@ -356,8 +357,11 @@ def render(session, url, headers, data, fragment):
                 tab.wait_for_function(r'''() => {
                     const area = document.querySelector('main, [role="main"], article') || document.body;
                     const text = area?.innerText.trim();
-                    if (!text || area.closest('[aria-busy="true"]') ||
-                        /^(?:loading|please wait)\s*(?:[.…]+)?$/im.test(text)) {
+                    const busy = '[aria-busy="true" i]';
+                    const pending = area?.closest(busy) || Array.from(area?.querySelectorAll(busy) || [])
+                        .some(el => !el.closest('[hidden], [aria-hidden="true"]') &&
+                            el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+                    if (!text || pending || /^(?:loading|please wait)\s*[.…]*$/i.test(text)) {
                         window.__markulaText = null;
                         return false;
                     }
@@ -435,7 +439,18 @@ def main(binary, argv):
     Links(data, headers)
     if args.render:
         fragment = quote(urlsplit(args.items[-1]).fragment, safe="!#$%&'()*+,-./:;=?@[]^_~|")
+        # Playwright owns its event loop. A simultaneous SIGALRM exception can
+        # interrupt its timeout handling and leave browser.close() waiting.
+        # Keep the original operation deadline and allow two seconds to reap.
+        def cleanup_timeout(*_):
+            os.write(2, b'markula: browser cleanup timed out\n')
+            os._exit(1)  # closing the driver pipe also signals Playwright to stop
+
+        signal.signal(signal.SIGALRM, cleanup_timeout)
+        signal.setitimer(signal.ITIMER_REAL, session.left() + 2)
         url, data = render(session, url, headers, data, fragment)
+        signal.signal(signal.SIGALRM, timeout)
+        signal.setitimer(signal.ITIMER_REAL, session.left())
         Links(data, headers)
     result = extract(binary, session, url, data, args.json, token)
     sys.stdout.buffer.write(result)

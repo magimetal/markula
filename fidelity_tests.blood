@@ -145,3 +145,22 @@ test "a referenced paragraph in a note survives without unrelated sidebar conten
     let md = extract(html)
     assert md.contains("[note](#detail)") && md.contains("<a id=\"detail\"></a>") && md.contains("An exception.") && !md.contains("Offer")
 }
+
+test "a sibling article heading can be the only reference to an external note" {
+    let html = "<header><h1>Report<sup><a href='#n'>1</a></sup></h1></header><article><p>Results.</p></article><aside role='doc-footnote' id='n'>Source.</aside>"
+    assert extract(html) == "# Report[^n]\n\nResults.\n\n[^n]: Source.\n"
+}
+
+test "external notes discover other notes once even with cycles" {
+    let html = """
+        <article><p>Report<a href='#a'>1</a></p></article>
+        <aside role='doc-footnote' id='a'>See<a href='#b'>2</a> and<a href='#b'>2</a></aside>
+        <aside role='doc-footnote' id='b'>Back<a href='#a'>1</a></aside>
+        """
+    assert extract(html) == "Report[^a]\n\n[^a]: See[^b] and[^b]\n\n[^b]: Back[^a]\n"
+}
+
+test "a definition description does not replace the footnote marker" {
+    let html = "<article><p>Fact<a href='#n' id='ref'>1</a>.</p></article><aside role='doc-footnote' id='n'><dt id='n'><a href='#ref'>1</a></dt><dd>Source.</dd></aside>"
+    assert extract(html) == "Fact[^n].\n\n[^n]: Source.\n"
+}
