@@ -1,16 +1,19 @@
 <p align="center">
-  <img src="assets/markula.webp" width="820" alt="Markula — a vampire bat carrying a page marked with a Markdown heading symbol">
+  <img src="assets/markula.webp" width="820" alt="Markula, a vampire bat carrying a page marked with a hash sign">
 </p>
 <p align="center"><strong>A Markdown vampire written in <a href="https://github.com/anomalyco/blood">Blood</a>.</strong></p>
 
-Markula turns an HTML page into a Markdown note. It keeps the article’s headings, links, lists, code, quotes, tables and footnotes, and tries to leave the site navigation behind. Read a file, pipe in HTML or fetch a URL. Static extraction needs no Python, Node.js or browser.
+Markula turns web pages into Markdown. It looks for the article, skips menus and sidebars, and keeps headings, links, lists, code, quotes, tables and footnotes.
 
-[Install](#install) · [Benchmarks](#benchmarks) · [JSON](#json-for-scripts) · [Agent skill](#agent-skill)
+Read a file, pipe in HTML or fetch a URL with `curl`. For static pages, you won’t need Python, Node.js or a browser.
+
+[Install](#install) · [Usage](#one-page-at-a-time) · [JSON](#json-for-scripts) · [Benchmarks](#benchmarks) · [Agent skill](#agent-skill)
 
 ## First bite
 
 ```sh
-printf '%s\n' '<nav>Home</nav><article><h1>Midnight ferry</h1><p>Bring the <a href="/map">map</a>.</p></article>' | markula -
+printf '%s\n' '<nav>Home</nav>' '<h1>Midnight ferry</h1>' \
+  '<p>Bring the <a href="/map">map</a>.</p>' | markula -
 ```
 
 ```md
@@ -23,7 +26,7 @@ Bring the [map](/map).
 
 ### From source
 
-Install [Blood 0.0.22](https://github.com/anomalyco/blood/releases/tag/v0.0.22), Clang 16+ and Git. If you already have a checkout, start in its root at `blood pkg fetch`.
+Install [Blood 0.0.22](https://github.com/anomalyco/blood/releases/tag/v0.0.22), Clang 16+ and Git. If you’ve already cloned Markula, skip the first two lines.
 
 ```sh
 git clone https://github.com/magimetal/markula.git
@@ -34,18 +37,18 @@ mkdir -p "$HOME/.local/bin"
 ln -s "$PWD/markula" "$HOME/.local/bin/markula"
 ```
 
-The symlink points into the checkout. Keep that directory in place, or skip the last two commands and run `./markula` directly.
+The symlink points into this checkout. Skip the last two lines to use `./markula` directly.
 
 ### From a prerelease archive
 
-Once **v0.1.0-alpha.1** is published, download the archive for your platform and its matching `.sha256` file from [GitHub Releases](https://github.com/magimetal/markula/releases). You don’t need Blood to run the binary.
+Once v0.1.0-alpha.1 ships, download your archive and its `.sha256` file from [GitHub Releases](https://github.com/magimetal/markula/releases). You won’t need Blood.
 
-| Platform | Archive | Notes |
+| Platform | Archive | Compatibility |
 |---|---|---|
-| Apple Silicon, macOS 15+ | `markula-0.1.0-alpha.1-macos-arm64.tar.gz` | Official builds require Developer ID signing and Apple notarization. First launch may need internet access. Local builds are ad-hoc only. |
-| Linux x86_64, glibc | `markula-0.1.0-alpha.1-linux-x86_64.tar.gz` | Tested on Ubuntu 24.04 under x86_64 emulation, not on native hardware. No musl build. |
+| Apple Silicon, macOS 15+ | `markula-0.1.0-alpha.1-macos-arm64.tar.gz` | Official builds require Developer ID signing and Apple notarization. First launch may need internet access. Local builds use ad hoc signing. |
+| Linux x86_64, glibc | `markula-0.1.0-alpha.1-linux-x86_64.tar.gz` | Tested on Ubuntu 24.04 under x86_64 emulation only. No musl build. |
 
-Run this in the download directory. It checks the archive before extracting it and keeps the optional Python adapter beside the executable.
+In your download directory, run this to check the archive before installing it.
 
 ```sh
 (
@@ -75,96 +78,121 @@ markula --version
 markula --help
 ```
 
-If `~/.local/bin` isn’t already on your PATH, add the `export` line to your shell profile (`~/.zshrc` or `~/.bashrc`).
+If `~/.local/bin` isn’t on your `PATH`, add the `export` line to `~/.zshrc` or `~/.bashrc`.
 
-- **Upgrade from source:** Update the checkout and repeat the two Blood commands. The symlink still works.
-- **Upgrade an archive:** Verify and extract the new archive, then replace only the symlink you created with one pointing at the new executable.
-- **Uninstall:** Remove the `~/.local/bin/markula` symlink and, for an archive install, its versioned directory under `~/.local/lib/`. Your notes are separate.
+- To **upgrade from source**, update the checkout and rerun both Blood commands.
+- To **upgrade from an archive**, verify and extract the new version, then point the symlink at the new executable.
+- To **uninstall**, remove the `~/.local/bin/markula` symlink and, for archive installs, the versioned directory under `~/.local/lib/`.
 
 ## Benchmarks
 
 <p align="center">
-  <img src="assets/markula-benchmarks.webp" width="820" alt="Markula and Defuddle on 32 saved HTML pages. Markula took less time, used less peak memory and kept 20 more of the 96 required text snippets. Full results follow.">
+  <img src="assets/markula-benchmarks.webp" width="820" alt="Markula used less time and memory than Defuddle and kept 20 more text snippets. Full results follow.">
 </p>
 
-We ran Markula v0.1.0-alpha.1 and [Defuddle](https://github.com/kepano/defuddle) 0.19.4 on the **same 32 saved HTML pages**. Markula had a shorter median runtime and lower peak memory use on every page in this run. Both tools missed some titles and kept some clutter.
+We tested Markula v0.1.0-alpha.1 and [Defuddle](https://github.com/kepano/defuddle) 0.19.4 on **32 saved HTML pages**. Markula had a lower median runtime and lower peak memory use on every page.
 
-| Static CLI check | Markula | Defuddle |
+| Static CLI results | Markula | Defuddle |
 |---|---:|---:|
-| Median wall time per page | 3.56 ms | 179.88 ms |
-| Highest peak memory (RSS) | 18.92 MiB | 307.89 MiB |
+| Median time per page | 3.56 ms | 179.88 ms |
+| Peak memory (RSS) | 18.92 MiB | 307.89 MiB |
 | Required text snippets kept | 94/96 | 74/96 |
-| Unwanted phrases retained (fewer is better) | 3/24 | 6/24 |
-| Pages passing the sampled formatting check | 31/32 | 28/32 |
+| Unwanted phrases kept | 3/24 | 6/24 |
+| Pages passing the formatting check | 31/32 | 28/32 |
 | Matching titles | 26/32 | 19/32 |
 | Sampled link destinations preserved | 7/7 | 3/7 |
-| Sampled internal links with matching anchors | 3/3 | 0/3 |
-| Commands that failed | 0/32 | 1/32 |
+| Sampled internal links with working anchors | 3/3 | 0/3 |
+| Failed commands | 0/32 | 1/32 |
 
-**Where Markula did better.** On the Go 1.22 post, Markula opened with “Go 1.22 is released!” while Defuddle put “The Go Blog” first. Markula also kept the sampled internal links and their targets in RFC 9309, RFC 9110 and the SQLite guide.
+Markula opened the Go 1.22 post with “Go 1.22 is released!” while Defuddle led with “The Go Blog”. Defuddle handled the Git book better, dropping a chapter menu that Markula kept.
 
-**Where Defuddle did better.** It removed the chapter menu from the Git book, matched the title of NASA’s Earth facts page and turned “Introducing JSON” into a heading. Markula kept the menu, shortened the NASA title to “Earth” and put the JSON heading in a table.
+Both missed the quotes on [Quotes to Scrape](https://quotes.toscrape.com/js/). Markula exited successfully with just a title and login link. `--render` recovered the quotes.
 
-**Where both fell short.** Neither static command recovered the quotes on [Quotes to Scrape](https://quotes.toscrape.com/js/). Markula exited successfully with only a title and login link. The same page yielded the quotes with `--render`, which runs a browser and costs more time.
+On an Apple M5 Pro (macOS 27.0.1), we ran each CLI once per page to warm up, then timed ten fresh processes. We took the median time for each page, then the median across pages. Memory is the highest peak RSS. Timings include startup but exclude networking and rendering.
 
-**How we measured:** On an Apple M5 Pro running macOS 27.0.1, we warmed up each CLI once per page, then timed ten fresh processes. The table shows the median of the page medians and the largest peak RSS. Timings include startup but exclude networking and rendering. The checks count three text snippets per page, one formatting feature per page and selected phrases and links.
+We checked three snippets and one formatting feature per page, plus selected phrases and links. The sample skews toward technical docs, so these scores don’t generalize to the web. [Independent review is pending](https://github.com/magimetal/markula/issues/3).
 
-The sample leans toward technical documentation. These checks don’t establish overall accuracy, and [independent review is pending](https://github.com/magimetal/markula/issues/3). See the [prerelease results](https://github.com/magimetal/markula/blob/main/PRERELEASE.md), [test cases](https://github.com/magimetal/markula/blob/main/bench/probes.tsv) and [benchmark method](https://github.com/magimetal/markula/blob/main/bench/README.md). The detailed tables in `bench/` cover an earlier run.
+[Alpha results](https://github.com/magimetal/markula/blob/main/PRERELEASE.md) · [Test cases](https://github.com/magimetal/markula/blob/main/bench/probes.tsv) · [Method and earlier results](https://github.com/magimetal/markula/blob/main/bench/README.md)
 
 ## One page at a time
-
-Pass a UTF-8 HTML file or use `-` for stdin. Markdown goes to stdout, so you can redirect it to a file.
 
 ```sh
 markula article.html
 markula - < article.html
 markula 'https://go.dev/blog/go1.22' > go1.22.md
+markula --base https://example.org/notes/ saved.html
 ```
 
-File and stdin inputs stay offline and keep relative links. For same-document links, Markula keeps referenced HTML IDs and named anchors in the note. Markdown viewers that strip inline HTML may discard those targets. URL input uses system `curl` (7.63+ with HTTPS and compression support) with certificate verification. Markula checks each redirect and resolves links against the final URL or a valid HTML `<base href>`. This mode never follows article links, loads assets or runs scripts.
+Markula reads UTF-8 HTML and writes Markdown to stdout. Use `-` for stdin. Files and stdin stay offline. To resolve relative links in saved HTML, give `--base` the original URL.
 
-- HTTP(S) only, no embedded credentials. At most four redirects, four seconds to connect, eight seconds per hop and ten seconds total for the transfers.
-- Up to 5 MiB per decoded response. The final response must be HTTP 200, UTF-8 and `text/html` or `application/xhtml+xml`. All input modes reject documents cut off by the 200,000-node parser limit.
-- Use URLs you have permission to read. Markula stops on HTTP denials and rate limits without retrying. Connections use public IPv4 addresses pinned after DNS resolution, including redirects. Proxies are disabled. The system resolver itself may take longer than the transfer budget. This is a local CLI, not a sandbox for arbitrary URLs.
+Diagnostics go to stderr. Markula exits with `0` on success, `1` for read, fetch or extraction errors (including [empty pages](fixtures/shell.html)), or `2` for invalid arguments.
 
-Success exits 0. Read, fetch and extraction errors (including [empty pages](fixtures/shell.html)) exit 1. Invalid arguments exit 2. Diagnostics go to stderr instead of the note.
+### Fetching a URL
+
+Fetch only pages you’re allowed to read. Markula uses `curl` 7.63+ with HTTPS and compression support. It resolves links against the final URL or a valid `<base href>`. It doesn’t follow article links, fetch assets or run scripts.
+
+- HTTP(S) only. Markula verifies TLS certificates and pins each connection to a public IPv4 address. It rejects URLs with credentials, ignores proxies and won’t retry denials or rate limits.
+- Up to four redirects, four seconds to connect, eight seconds per hop and ten seconds overall. DNS lookups can take longer.
+- Up to 5 MiB per decoded response. The final response must be HTTP 200 with UTF-8 `text/html` or `application/xhtml+xml`.
+
+Don’t expose this CLI as a service for untrusted URLs.
 
 ## JSON for scripts
 
-Add `--json` to get one compact object and a newline. For example, running `markula --json fixtures/post.html` on the [ferry article](fixtures/post.html) gives:
+`markula --json fixtures/post.html` prints the [sample article](fixtures/post.html) as one line of JSON, expanded here for readability.
 
 ```json
-{"markdown":"# Midnight ferry\n\nThe café opens at dusk & the last ferry leaves at midnight.\n\nBring the [castle map](/maps/castle).\n","title":"Midnight ferry","author":null,"published":null,"url":null}
+{
+  "markdown": "# Midnight ferry\n\nThe café opens at dusk & the last ferry leaves at midnight.\n\nBring the [castle map](/maps/castle).\n",
+  "title": "Midnight ferry",
+  "author": null,
+  "published": null,
+  "url": null
+}
 ```
 
-Decoded `markdown` matches the normal output, including the final newline. Missing fields are `null`. Markula normally takes the article H1 before Open Graph or the document title. It discounts linked mastheads and numbered chapter headings. A named author takes precedence over `article:author`. Markula prefers `article:published_time` over a generic date and leaves the original date format intact. A valid HTTP(S) canonical link wins over the final fetched URL. A local path is never a source URL.
+`markdown` matches the plain output, including the final newline. Missing metadata is `null`.
 
-## Saved pages and optional network modes
+| Field | Source, in order of preference |
+|---|---|
+| `title` | Article H1, then Open Graph, then `<title>`. Linked mastheads and numbered chapters get less weight. |
+| `author` | `author`, then `article:author` |
+| `published` | `article:published_time`, then a generic date. Markula keeps the original format. |
+| `url` | HTTP(S) canonical URL, then the final URL or `--base`. Never a local path. |
 
-For an article you can access, save its HTML or export the rendered document from your browser. Use `--base` to resolve links without making any requests:
+## Optional network modes
 
-```sh
-markula --base https://example.org/notes/ saved.html
-markula --json --base https://example.org/notes/ - < exported-dom.html
-```
+For `crawl`, `--render` and `--bearer`, install Python 3.11+ on macOS or Linux and keep [`markula_net.py`](markula_net.py) beside the executable.
 
-Only the modes below need the sibling [network adapter](markula_net.py) and Python 3.11+ on macOS or Linux. Install the adapter beside the executable. It sends HTML and the final URL back through the same Blood extractor. These modes fetch robots.txt first, follow only same-origin redirects, request uncompressed responses and reject unexpected encodings. Use only authorized URLs. Stop if a site requires login, payment, or a CAPTCHA. No browser profiles or cookie jars are imported.
+All three check `robots.txt`, stay on the same origin and require public IPv4 and uncompressed responses. They wait at least one second between requests, honor longer crawl delays and stop on access denials, rate limits or `Retry-After`.
 
-### A small crawl (experimental)
+Markula never imports browser profiles or cookies. Stop at logins, paywalls and CAPTCHAs.
+
+### Crawl a site (experimental)
 
 ```sh
 markula crawl https://example.org/ --depth 2 --max-pages 25 --json
 markula crawl https://example.org/ --output ./articles --sitemap
 ```
 
-A single breadth-first queue follows same-origin links. Default output is Markdown separated by horizontal rules. `--json` streams one note per line; `--output` creates numbered Markdown files and won't overwrite existing files. Ctrl-C leaves completed notes in place. The start page has depth zero. Defaults (maximums):
+The crawler follows links breadth-first, starting at depth zero. It skips JavaScript, `noindex` pages and `nofollow` links. `--sitemap` reads the first eligible same-origin XML sitemap and skips indexes.
 
-- `--depth 1` (5), `--max-pages 10` (100 attempts), `--timeout 90` (600 seconds), `--max-bytes 20971520` (100 MiB total body budget, 5 MiB per response). Robots, sitemap and redirects use extra requests, not page slots.
-- At least one second between requests. Longer crawl delays are honored. Access denial, rate limiting or Retry-After stops the session instead of retrying. A missing robots.txt (404/410) permits crawling; policy fetch failures stop it. Rules use the Markula product token, wildcard fallback, longest matches and allow on ties. The crawler skips noindex pages and nofollow links. `--sitemap` tries the first declared same-origin XML URL set, not recursive indexes.
+Markula separates notes with a horizontal rule. Use `--json` for one object per line or `--output` for numbered Markdown files. It won’t overwrite files. Ctrl-C preserves completed notes.
 
-### Pages that need JavaScript (experimental)
+| Option | Default | Maximum |
+|---|---:|---:|
+| `--depth` | 1 | 5 |
+| `--max-pages` | 10 attempts | 100 attempts |
+| `--timeout` | 90 s | 600 s |
+| `--max-bytes` | 20971520 (20 MiB) | 104857600 (100 MiB) |
 
-Use an existing Chrome or Chromium installation. Install Python [Playwright](https://playwright.dev/python/) in a virtual environment outside the checkout. Activate it whenever you use `--render`. Markula doesn’t download a browser.
+Each response is limited to 5 MiB. Redirects, `robots.txt` and sitemap requests don’t count toward `--max-pages`.
+
+For `robots.txt`, the crawler uses the `Markula` group or falls back to `*`. The longest match wins, with ties going to `Allow`. A 404 or 410 permits crawling. Other errors fetching `robots.txt` stop the crawl.
+
+### Render JavaScript (experimental)
+
+Use an installed copy of Chrome or Chromium. Set up [Playwright](https://playwright.dev/python/) once and activate the environment each time you use `--render`.
 
 ```sh
 python3 -m venv "$HOME/.local/share/markula-venv"
@@ -173,23 +201,35 @@ python3 -m pip install 'playwright==1.66.1'
 markula --render 'https://quotes.toscrape.com/js/' --timeout 20
 ```
 
-Each invocation starts a fresh headless session. Hash routes are preserved for browser navigation but never sent to the server. Markula waits for at least 450 ms of stable text and checks for visible busy regions within the content. A loading placeholder alone is not enough. This is a heuristic: delayed updates without a loading indicator can still arrive too late. The operation timeout defaults to 20 seconds (max 60). Browser cleanup has up to two more seconds. Only same-origin GETs for scripts, styles and data are served, through the checked adapter. The request budget is 24 intercepted requests including the document, plus policy and redirect hops. Service workers, downloads and WebSockets aren't needed. Remote code still runs: don't use this as an isolation boundary for hostile sites. Third-party assets, long-running apps, shadow roots, interaction and lazy loading can all affect completeness.
+Markula opens a fresh headless browser, checks for loading messages and busy regions, and waits for 450 ms of stable text. It can miss late updates, lazy-loaded content, shadow DOM and anything that needs interaction or third-party assets.
 
-### Authorized HTTPS integration
+- Quote URLs with hash routes. Only the browser sees the fragment.
+- `--timeout` defaults to 20 seconds (maximum 60). Cleanup can take two more seconds.
+- The 24-request limit covers the page and same-origin GETs for scripts, styles and data. Redirects and policy checks are extra. Markula blocks service workers, downloads and WebSockets.
 
-If an API explicitly supports bearer authentication and returns HTML, pipe a short-lived, read-only token from a secret manager into `markula --bearer https://example.org/private/note`. The token goes only to the requested HTTPS origin, never to robots.txt, a browser or the crawler. Don't put credentials in arguments, URLs, snapshots or reports. Treat the resulting note as private. A site may include sensitive data in its response.
+Rendering runs the site’s code. Use it only on pages you trust.
+
+### Bearer tokens
+
+If an HTTPS endpoint accepts bearer tokens and returns HTML, pipe a short-lived, read-only token from a secret manager into `markula --bearer https://example.org/private/note`. The token goes only to that origin, never to `robots.txt`, the crawler or a browser.
+
+Keep credentials out of arguments, URLs, saved pages and reports. Treat the note as private.
 
 ## Known limits
 
-Page selection is heuristic. Multi-story layouts can leak menus or lose context. Markdown can't represent every table span, layout, formula, or nested inline style. Images require alt text. Static mode can return a shell for a script-driven article. Inspect the end of important notes.
+Check the last paragraph against the original. On pages with several stories, Markula can pick the wrong one. If JavaScript loads the article, static extraction may return just a heading.
+
+Complex tables, formulas and nested styles can lose formatting. Markula skips images without alt text. Viewers that strip inline HTML can break links to preserved IDs and named anchors.
+
+All modes reject pages cut short by the 200,000-node parser limit.
 
 ## Agent skill
 
-The [Markula skill](skills/markula/SKILL.md) teaches agents how to choose an input, check the extracted note and use the optional network modes. Copy the `skills/markula` folder from the checkout or release archive into your agent’s skills directory. Keep `markula` on the agent’s PATH.
+Copy [`skills/markula`](skills/markula/SKILL.md) into your agent’s skills directory and put `markula` on its `PATH`. The skill helps agents choose an input and check the result.
 
 ## Tests
 
-The ordinary integration suite uses Python's standard library and curl. Its servers bind only to loopback. The tests set `MARKULA_TEST_ORIGIN` for a single literal 127.0.0.1 origin. Leave it unset in normal use.
+The [CLI tests](https://github.com/magimetal/markula/blob/main/scripts/test-cli.sh) check exact output, HTTP limits, exit codes and errors. Local tests use `curl` and Python’s standard library. Leave `MARKULA_TEST_ORIGIN` unset outside the loopback tests.
 
 ```sh
 blood pkg fetch
@@ -199,14 +239,16 @@ blood lint
 blood build -o ./markula
 ./scripts/test-cli.sh
 python3 scripts/test-network.py
-# Optional, with Playwright and Chrome:
+
+# Optional browser tests (Playwright and Chrome)
 python3 scripts/test-network.py --render
-# Opt in to public HTTPS and local TLS checks (also requires openssl):
+
+# Optional public HTTPS and local TLS tests (OpenSSL)
 python3 scripts/live.py
 ```
 
-The [CLI tests](https://github.com/magimetal/markula/blob/main/scripts/test-cli.sh) check byte-for-byte output, JSON, HTTP limits, exit codes and diagnostics. The package pins the pure Blood [HTML parser](https://github.com/context-dot-dev/blood-browser/tree/b19ecb0e0e1c3501ef0f910569a9e6e826faf8fb/pkg/html) and DOM types from Blood Browser.
+Markula uses a pinned version of Blood Browser’s [HTML parser](https://github.com/context-dot-dev/blood-browser/tree/b19ecb0e0e1c3501ef0f910569a9e6e826faf8fb/pkg/html) and DOM types.
 
 ## License
 
-Markula is released under the [MIT License](LICENSE). See the [changelog](CHANGELOG.md) and [third-party notices](THIRD-PARTY-NOTICES.md).
+[MIT](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md) · [Changelog](CHANGELOG.md)
