@@ -361,7 +361,11 @@ def render(session, url, headers, data, fragment):
                     const pending = area?.closest(busy) || Array.from(area?.querySelectorAll(busy) || [])
                         .some(el => !el.closest('[hidden], [aria-hidden="true"]') &&
                             el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
-                    if (!text || pending || /^(?:loading|please wait)\s*[.…]*$/i.test(text)) {
+                    // A title may arrive before the body. Test the remaining
+                    // text as a whole, not each line (e.g. a “Loading” heading).
+                    const title = area?.querySelector('h1, h2, h3, h4, h5, h6')?.innerText.trim();
+                    const body = title && text?.startsWith(title + '\n') ? text.slice(title.length).trim() : text;
+                    if (!body || pending || /^(?:loading|please wait)\s*[.…]*$/i.test(body)) {
                         window.__markulaText = null;
                         return false;
                     }

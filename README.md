@@ -105,7 +105,7 @@ We ran Markula v0.1.0-alpha.1 and [Defuddle](https://github.com/kepano/defuddle)
 
 **How we measured:** On an Apple M5 Pro running macOS 27.0.1, we warmed up each CLI once per page, then timed ten fresh processes. The table shows the median of the page medians and the largest peak RSS. Timings include startup but exclude networking and rendering. The checks count three text snippets per page, one formatting feature per page and selected phrases and links.
 
-The sample leans toward technical documentation. These checks don’t establish overall accuracy, and [independent review is pending](https://github.com/magimetal/markula/issues/3). See the [prerelease results](PRERELEASE.md), [test cases](bench/probes.tsv) and [benchmark method](bench/README.md). The detailed tables in `bench/` cover an earlier run.
+The sample leans toward technical documentation. These checks don’t establish overall accuracy, and [independent review is pending](https://github.com/magimetal/markula/issues/3). See the [prerelease results](https://github.com/magimetal/markula/blob/main/PRERELEASE.md), [test cases](https://github.com/magimetal/markula/blob/main/bench/probes.tsv) and [benchmark method](https://github.com/magimetal/markula/blob/main/bench/README.md). The detailed tables in `bench/` cover an earlier run.
 
 ## One page at a time
 
@@ -201,7 +201,7 @@ python3 scripts/test-network.py --render
 python3 scripts/live.py
 ```
 
-The [CLI tests](scripts/test-cli.sh) check byte-for-byte output, JSON, HTTP limits, exit codes and diagnostics. The package pins the pure Blood [HTML parser](https://github.com/context-dot-dev/blood-browser/tree/b19ecb0e0e1c3501ef0f910569a9e6e826faf8fb/pkg/html) and DOM types from Blood Browser.
+The [CLI tests](https://github.com/magimetal/markula/blob/main/scripts/test-cli.sh) check byte-for-byte output, JSON, HTTP limits, exit codes and diagnostics. The package pins the pure Blood [HTML parser](https://github.com/context-dot-dev/blood-browser/tree/b19ecb0e0e1c3501ef0f910569a9e6e826faf8fb/pkg/html) and DOM types from Blood Browser.
 
 ## License
 

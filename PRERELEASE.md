@@ -10,16 +10,26 @@ A Markdown vampire written in Blood. This first alpha turns HTML into Markdown o
 Download the matching archive and its `.sha256` file. In the download directory:
 
 ```sh
-platform=macos-arm64  # or linux-x86_64
-name=markula-0.1.0-alpha.1-$platform
-shasum -a 256 -c "$name.tar.gz.sha256"  # Linux: sha256sum -c "$name.tar.gz.sha256"
-# Stop if verification fails.
-mkdir -p "$HOME/.local/bin" "$HOME/.local/lib"
-tar -xzf "$name.tar.gz" -C "$HOME/.local/lib"
-ln -s "$HOME/.local/lib/$name/markula" "$HOME/.local/bin/markula"
-export PATH="$HOME/.local/bin:$PATH"
-markula --version
-printf '<article><p>First bite.</p></article>' | markula -
+(
+  set -e
+  case "$(uname -sm)" in
+    'Darwin arm64') platform=macos-arm64 ;;
+    'Linux x86_64') platform=linux-x86_64 ;;
+    *) echo 'No archive for this platform' >&2; exit 1 ;;
+  esac
+  name=markula-0.1.0-alpha.1-$platform
+  if command -v sha256sum >/dev/null; then
+    sha256sum -c "$name.tar.gz.sha256"
+  else
+    shasum -a 256 -c "$name.tar.gz.sha256"
+  fi
+  mkdir -p "$HOME/.local/bin" "$HOME/.local/lib"
+  tar -xzf "$name.tar.gz" -C "$HOME/.local/lib"
+  ln -s "$HOME/.local/lib/$name/markula" "$HOME/.local/bin/markula"
+  export PATH="$HOME/.local/bin:$PATH"
+  markula --version
+  printf '<article><p>First bite.</p></article>' | markula -
+)
 ```
 
 Each archive includes the MIT license and an agent skill at `skills/markula/SKILL.md`. Keep the adapter beside the executable. Fetching a URL requires curl. **Rendering and crawling are experimental** and require Python 3.11+. Rendering also requires Playwright and an installed Chromium-compatible browser. Neither downloads a browser. Use only pages you're authorized to read.

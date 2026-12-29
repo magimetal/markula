@@ -75,6 +75,10 @@ class Site(BaseHTTPRequestHandler):
         elif path == '/loading-heading':
             data = b'''<main><h1>Reference</h1><h2>Loading</h2><p>Load a file.</p>
                 <div hidden aria-busy="true"></div></main>'''
+        elif path in ('/report-loading', '/report-wait'):
+            placeholder = 'Loading…' if path == '/report-loading' else 'Please wait'
+            data = f'''<meta charset="utf-8"><main><h1>Report</h1><p>{placeholder}</p></main>
+                <script>setTimeout(() => document.querySelector('p').textContent = 'Complete report.', 950)</script>'''.encode()
         elif path in ('/delayed', '/stuck'):
             data = b'<main>Loading...</main>'
             if path == '/delayed':
@@ -150,6 +154,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Site) as server:
         assert json.loads(routed)['markdown'] == '# Install\n\nRun setup.\n', (routed, delayed)
         assert json.loads(routed)['url'] == base+'/app/#/docs/install'
         assert delayed == '# Report\n\nComplete.\n', delayed
+        for path in ('/report-loading', '/report-wait'):
+            report = call('--render', base+path, '--timeout', '8')
+            assert report == '# Report\n\nComplete report.\n', (path, report)
         assert call('--render', base+'/nested-busy', '--timeout', '8') == delayed
         assert call('--render', base+'/loading-heading', '--timeout', '5') == '# Reference\n\n## Loading\n\nLoad a file.\n'
         for _ in range(2):
