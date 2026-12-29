@@ -50,6 +50,13 @@ const NAME_SLOTS: u64 = 1024
 /// A cut tree is not a usable document, even when the prefix contains prose.
 pub fn parse(text: str, limit: u64) -> Option<bbdom.Document> {
     let doc = bbdom.Document.new()
+    // Reserve for a tag and a text node per '<' on large inputs. Cap the estimate
+    // because script text can contain many '<' characters. The node limit still applies.
+    if text.len() >= 32_768 {
+        let bytes: [u8] = text
+        let tags = std.bytes.count_byte(bytes[..std.num.min(bytes.len(), 2_097_152)], '<')
+        doc.nodes.reserve(std.num.min(limit, std.num.min(tags * 2, 98_304)))
+    }
     let names: Vec<CachedName> = Vec.with_capacity(NAME_SLOTS)
     for _ in 0..NAME_SLOTS { names.push(CachedName {}) }
     let p = Parser { names: move names, max_len: doc.nodes.len().saturating_add(limit) }

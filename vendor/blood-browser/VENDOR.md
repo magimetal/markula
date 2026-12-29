@@ -7,6 +7,7 @@
 ## Local changes
 
 - Keep the atom table, DOM operations, tokenizer and tree construction needed for a single UTF-8 document. Omit streaming, legacy encodings, script execution, XML and serialization.
+- Adapt Blood Browser’s bounded node allocation hint for large UTF-8 inputs.
 - Normalize line endings before tokenization and reject truncated trees, including when finalization exceeds the node limit.
 - Use Blood’s `html.decode_entities_into` for text, RCDATA and attribute values. Keep raw script and style text intact. No duplicate entity tables.
 - Adapt the merged types, ownership and vector operations to Blood 0.0.26.
