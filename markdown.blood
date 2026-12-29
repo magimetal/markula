@@ -1,0 +1,103 @@
+namespace markula
+
+priv fn heading_level(tag: base.Atom) -> u64 {
+    // The parser interns h1 through h6 consecutively.
+    if tag < base.atom.H1 || tag > base.atom.H6 { return 0 }
+    (tag.ix - base.atom.H1.ix).to_u64() + 1
+}
+
+priv fn block(tag: base.Atom) -> bool {
+    tag == base.atom.P || tag == base.atom.DIV || tag == base.atom.SECTION ||
+        tag == base.atom.HEADER || tag == base.atom.BLOCKQUOTE || tag == base.atom.LI ||
+        heading_level(tag) > 0
+}
+
+priv struct Markdown {
+    out: str = ""
+    line: str = ""
+    title: str = ""
+    level: u64 = 0
+    space: bool = false
+    link: base.NodeId = base.NO_NODE
+    label_open: bool = false
+}
+
+priv fn Markdown.flush(mut md: Markdown) {
+    if !md.line.is_empty() && !(md.level == 1 && md.line == md.title) {
+        if md.level == 1 && md.title.is_empty() { md.title = md.line.clone() }
+        if !md.out.is_empty() { md.out.push("\n") }
+        if md.level > 0 {
+            md.out.push("######"[0..md.level])
+            md.out.push(" ")
+        }
+        md.out.push(md.line)
+        md.out.push("\n")
+    }
+    md.line.clear()
+    md.level = 0
+    md.space = false
+}
+
+// Delay spaces and link markers until there's text to put after them.
+priv fn Markdown.text(mut md: Markdown, text: str) {
+    let at: u64 = 0
+    while at < text.len() {
+        let (start, end) = text.next_word(at)
+        if start > at { md.space = true }
+        if start == end { break }
+        if md.space && !md.line.is_empty() { md.line.push(" ") }
+        md.space = false
+        if md.link.is_some() && !md.label_open {
+            md.line.push("[")
+            md.label_open = true
+        }
+        md.line.push(text[start..end])
+        at = end
+    }
+}
+
+priv fn Markdown.close_link(mut md: Markdown, href: str) {
+    if md.label_open {
+        if href.contains(" ") || href.contains("(") || href.contains(")") {
+            md.line.push("](<$href>)")
+        } else {
+            md.line.push("]($href)")
+        }
+    }
+    md.link = base.NO_NODE
+    md.label_open = false
+}
+
+priv fn markdown(doc: dom.Document, root: base.NodeId, site: bool) -> str {
+    let md = Markdown {}
+    let id = doc.at(root).first
+    // Use the DOM's parent links instead of recursing on HTML depth.
+    let entering = true
+    while id.is_some() && id != root {
+        let node = doc.at(id)
+        if !entering {
+            if block(node.name) && md.link.is_none() { md.flush() }
+            if id == md.link && doc.attr(id, base.atom.HREF) is .Some(href) {
+                md.close_link(href.trim_view())
+            }
+        } else if !skip(doc, id, site) {
+            if node.kind is .Text { md.text(node.text) }
+            if node.name == base.atom.BR { md.space = true }
+            if node.first.is_some() {
+                if block(node.name) && md.link.is_none() {
+                    md.flush()
+                    md.level = heading_level(node.name)
+                }
+                if node.name == base.atom.A && doc.attr(id, base.atom.HREF) is .Some(href) && !href.trim_view().is_empty() {
+                    md.link = id
+                }
+                id = node.first
+                continue
+            }
+        }
+        entering = node.next.is_some()
+        id = if entering { node.next } else { node.parent }
+    }
+    md.flush()
+    md.out
+}

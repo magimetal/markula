@@ -1,0 +1,74 @@
+namespace markula
+
+priv fn ad(name: str) -> bool {
+    match name {
+        "ad" | "ads" | "advert" | "advertisement" => true
+        _ => name.starts_with("ad-") || name.starts_with("ads-")
+    }
+}
+
+priv fn skip(doc: dom.Document, id: base.NodeId, site: bool) -> bool {
+    let node = doc.at(id)
+    if !(node.kind is .Element) { return false }
+    match doc.atoms.text(node.name) {
+        "nav" | "aside" | "footer" | "script" | "style" | "template" | "noscript" | "iframe" => return true
+        "header" if site => return true
+        _ => {}
+    }
+    if node.attrs.is_empty() { return false }
+    if doc.has_attr(id, base.atom.HIDDEN) || ad(doc.atoms.text(node.id)) { return true }
+    if doc.attr(id, base.atom.ARIA_HIDDEN) is .Some(hidden) && hidden == "true" { return true }
+    if doc.attr(id, base.atom.ROLE) is .Some(role) && (role == "navigation" || role == "contentinfo") { return true }
+    for name in node.classes {
+        if ad(doc.atoms.text(name)) { return true }
+    }
+    false
+}
+
+// Count visible prose, not markup or the size of a heading. Even one sentence counts.
+priv fn prose(doc: dom.Document, root: base.NodeId) -> u64 {
+    let size: u64 = 0
+    let id = doc.at(root).first
+    while id.is_some() {
+        let node = doc.at(id)
+        if skip(doc, id, false) || heading_level(node.name) > 0 {
+            id = doc.next_skipping(id, root)
+            continue
+        }
+        if node.kind is .Text { size += node.text.trim_view().len() }
+        id = doc.next_in(id, root)
+    }
+    size
+}
+
+// Compare disjoint candidates. Fall back to the enclosing region if all are empty.
+priv fn best_region(doc: dom.Document, root: base.NodeId, tag: base.Atom) -> base.NodeId {
+    let site = doc.at(root).name == base.atom.BODY
+    let best = root
+    let largest: u64 = 0
+    let id = doc.at(root).first
+    while id.is_some() {
+        if skip(doc, id, site) {
+            id = doc.next_skipping(id, root)
+        } else if doc.is_element(id, tag) {
+            let size = prose(doc, id)
+            if size > largest {
+                best = id
+                largest = size
+            }
+            id = doc.next_skipping(id, root)
+        } else {
+            id = doc.next_in(id, root)
+        }
+    }
+    best
+}
+
+priv fn extract(input: str) -> str {
+    let doc = html.parse_text(input, html.Options {})
+    let body = doc.find(doc.root, base.atom.BODY)
+    if body.is_none() || skip(doc, body, false) { return "" }
+    let main = best_region(doc, body, base.atom.MAIN)
+    let article = best_region(doc, main, base.atom.ARTICLE)
+    markdown(doc, article, article == body)
+}

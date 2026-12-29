@@ -1,5 +1,6 @@
 Package {
     name: "markula"
+    entry: "markula.main"
     toolchain: "0.0.22"
     deps: [
         Dep { name: "html", source: .Git {

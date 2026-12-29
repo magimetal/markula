@@ -1,0 +1,48 @@
+namespace markula
+
+test "keep the article header and inline spacing, not the site title" {
+    let input = """
+        <title>Night bus</title><header>Site</header>
+        <main>Intro<article>
+          <header><h1> Night <span>bus</span></h1></header>
+          <p>See <a href='../map?a=1&amp;b=2'>the <em>map</em></a>.</p>
+        </article></main>
+        """
+    assert extract(input) == "# Night bus\n\nSee [the map](../map?a=1&b=2).\n"
+}
+
+test "choose prose over a teaser or a larger pile of clutter" {
+    let input = """
+        <aside><article><p>Never choose a sidebar article.</p></article></aside>
+        <article><h1>Teaser with a long title</h1>More</article>
+        <article>
+          <nav>Shop</nav><style>body { color: red }</style><script>run()</script>
+          <div class="box ad">Buy now</div><div id="advertisement">Buy again</div>
+          <div hidden>Hidden</div><span aria-hidden="true">Also hidden</span>
+          <p class="address">Café &amp; tea<p>&amp;lt;
+          <footer>Privacy</footer>
+        </article>
+        """
+    assert extract(input) == "Café & tea\n\n&lt;\n"
+}
+
+test "fall back to main when the article has no readable text" {
+    let input = "Outside<main><article><nav>Menu</nav></article><h2>Hours</h2><p>Open.</main>Outside"
+    assert extract(input) == "## Hours\n\nOpen.\n"
+}
+
+test "a fragment needs no title or minimum word count" {
+    assert extract("<header>Site</header><p>Go<em>!</em></p><footer>Home</footer>") == "Go!\n"
+    assert extract("<p>\n <a href='/empty'> </a></p><script>ignored</script>") == ""
+}
+
+test "keep one title and a relative link with spaces" {
+    let input = """
+        <article><header><h1>Title</h1></header><h1>Title</h1>
+          <div class="ad-banner">Buy now</div>
+          <p>See <a href="../a b">a b</a>.</p>
+          <a href="#route"><div>Route</div></a>
+        </article>
+        """
+    assert extract(input) == "# Title\n\nSee [a b](<../a b>).\n\n[Route](#route)\n"
+}

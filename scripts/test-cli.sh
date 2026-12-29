@@ -1,0 +1,47 @@
+#!/bin/sh
+# Run against the binary produced by blood build -o ./markula.
+set -eu
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+run() {
+    expected=$1
+    shift
+    status=0
+    ./markula "$@" >"$tmp/out" 2>"$tmp/err" || status=$?
+    if [ "$status" -ne "$expected" ]; then
+        echo "markula $*: expected exit $expected, got $status" >&2
+        cat "$tmp/err" >&2
+        exit 1
+    fi
+    if [ "$expected" -eq 0 ]; then
+        test ! -s "$tmp/err"
+    else
+        test ! -s "$tmp/out"
+        test -s "$tmp/err"
+    fi
+}
+
+run 0 fixtures/post.html
+diff -u fixtures/post.md "$tmp/out"
+run 0 - < fixtures/post.html
+diff -u fixtures/post.md "$tmp/out"
+run 0 --help
+grep -q 'Usage: markula' "$tmp/out"
+
+run 1 fixtures/shell.html
+grep -q 'no readable content' "$tmp/err"
+run 1 "$tmp/missing.html"
+grep -q 'missing.html' "$tmp/err"
+printf '\377' > "$tmp/invalid.html"
+run 1 "$tmp/invalid.html"
+grep -q 'UTF-8' "$tmp/err"
+run 1 - < "$tmp/invalid.html"
+grep -q 'UTF-8' "$tmp/err"
+
+run 2 --bad-flag
+grep -q 'bad-flag' "$tmp/err"
+run 2 </dev/null
+run 2 one two
+echo 'CLI tests passed.'
