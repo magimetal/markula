@@ -3,28 +3,76 @@
 </p>
 <p align="center"><strong>A Markdown vampire written in <a href="https://github.com/anomalyco/blood">Blood</a>.</strong></p>
 
-Markula turns web pages into Markdown. It looks for the article, skips menus and sidebars, and keeps headings, links, lists, code, quotes, tables and footnotes.
+Markula turns web pages into Markdown and article metadata. Use it as a **Blood library** or a **command-line tool**. Both skip menus and sidebars while keeping headings, links, lists, code, quotes, tables and footnotes.
 
-Read a file, pipe in HTML or fetch a URL with `curl`. For static pages, you won’t need Python, Node.js or a browser.
+| [Blood library](#blood-library) | [Command line](#command-line) |
+| --- | --- |
+| Call `markula.extract` on HTML in memory. No file or network permissions needed. | Read a file, pipe in HTML or fetch a URL. Get Markdown or JSON. |
+| [Add to a Blood project](#add-it-to-your-project) · [Runnable example](https://github.com/magimetal/markula/tree/main/packages/markula#example) | [Install the CLI](#install) · [Usage](#one-page-at-a-time) · [JSON](#json-for-scripts) |
 
-[Install](#install) · [Usage](#one-page-at-a-time) · [JSON](#json-for-scripts) · [Blood library](#blood-library) · [Benchmarks](#benchmarks) · [Agent skill](#agent-skill)
+[Benchmarks](#benchmarks) · [Rendering and crawling](#optional-network-modes) · [Agent skill](#agent-skill)
 
 ## First bite
 
+**In Blood**
+
+```blood
+let page = """
+    <nav>Home</nav>
+    <h1>Midnight ferry</h1>
+    <p>Bring the <a href="/map">map</a>.</p>
+    """
+let note = markula.extract(page, "https://example.org/notes/")?
+```
+
+**In a shell**
+
 ```sh
 printf '%s\n' '<nav>Home</nav>' '<h1>Midnight ferry</h1>' \
-  '<p>Bring the <a href="/map">map</a>.</p>' | markula -
+  '<p>Bring the <a href="/map">map</a>.</p>' | markula --base https://example.org/notes/ -
 ```
+
+The CLI prints the same Markdown you get in `note.markdown`.
 
 ```md
 # Midnight ferry
 
-Bring the [map](/map).
+Bring the [map](https://example.org/map).
 ```
 
-## Install
+## Blood library
 
-### From source
+The [`markula` package](https://github.com/magimetal/markula/tree/main/packages/markula) powers the CLI. It runs offline with `caps: []` and works alongside Blood’s `html` and `http` packages.
+
+### Add it to your project
+
+Run this from your [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26) project directory. It pins a tested revision and writes the lockfile.
+
+```sh
+blood pkg add github:magimetal/markula@6a86b1ee54e86c496b900c9a039251a8bfe03b42 \
+  --path packages/markula
+```
+
+The [package guide](https://github.com/magimetal/markula/tree/main/packages/markula#install) includes a complete `package.blood` and a runnable example.
+
+### Extract an article
+
+Pass UTF-8 HTML and, optionally, the page’s original URL.
+
+- `markula.extract(page)` keeps relative links.
+- `markula.extract(page, url)` resolves them against the supplied HTTP(S) URL. A valid `<base href>` takes precedence.
+
+The result is a `markula.Note`. Read the article from `note.markdown`. The [metadata fields](#json-for-scripts) `title`, `author`, `published` and `url` are optional strings. Missing values are `.None`.
+
+The `?` in the [example](#first-bite) propagates `markula.Problem` to the caller. Its `message` explains the error, such as an invalid base URL, an empty article or a page over the 200,000-node limit.
+
+## Command line
+
+You can read static pages without Python, Node.js or a browser. Fetching URLs requires `curl`.
+
+### Install
+
+#### From source
 
 Install [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), Clang 16+ and Git. If you’ve already cloned Markula, skip the first two lines.
 
@@ -39,7 +87,7 @@ ln -s "$PWD/markula" "$HOME/.local/bin/markula"
 
 The symlink points into this checkout. Skip the last two lines to use `./markula` directly.
 
-### From a prerelease archive
+#### From a prerelease archive
 
 Download the [v0.1.0-alpha.1](https://github.com/magimetal/markula/releases/tag/v0.1.0-alpha.1) archive and its `.sha256` file to the same directory. You won’t need Blood.
 
@@ -70,7 +118,7 @@ Run this in your download directory to verify the checksum and install Markula.
 )
 ```
 
-### Verify the install
+#### Verify the install
 
 ```sh
 export PATH="$HOME/.local/bin:$PATH"
@@ -83,6 +131,52 @@ If `~/.local/bin` isn’t on your `PATH`, add the `export` line to `~/.zshrc` or
 - To **upgrade from source**, update the checkout and rerun both Blood commands.
 - To **upgrade from an archive**, verify and extract the new version, then point the symlink at the new executable.
 - To **uninstall**, remove the `~/.local/bin/markula` symlink and, for archive installs, the versioned directory under `~/.local/lib/`.
+
+### One page at a time
+
+```sh
+markula article.html
+markula - < article.html
+markula 'https://go.dev/blog/go1.22' > go1.22.md
+markula --base https://example.org/notes/ saved.html
+```
+
+Markula reads UTF-8 HTML and writes Markdown to stdout. Use `-` for stdin. Files and stdin stay offline. To resolve relative links in saved HTML, give `--base` the original URL.
+
+Diagnostics go to stderr. Markula exits with `0` on success, `1` for read, fetch or extraction errors (including [empty pages](fixtures/shell.html)), or `2` for invalid arguments.
+
+#### Fetching a URL
+
+Fetch only pages you’re allowed to read. Markula uses `curl` 7.63+ with HTTPS and compression support. It resolves links against the final URL or a valid `<base href>`. It doesn’t follow article links, fetch assets or run scripts.
+
+- HTTP(S) only. Markula verifies TLS certificates and pins each connection to a public IPv4 address. It rejects URLs with credentials, ignores proxies and won’t retry denials or rate limits.
+- Up to four redirects, four seconds to connect, eight seconds per hop and ten seconds overall. DNS lookups can take longer.
+- Up to 5 MiB per decoded response. The final response must be HTTP 200 with UTF-8 `text/html` or `application/xhtml+xml`.
+
+Don’t expose this CLI as a service for untrusted URLs.
+
+### JSON for scripts
+
+`markula --json fixtures/post.html` prints the [sample article](fixtures/post.html) as one line of JSON, expanded here for readability.
+
+```json
+{
+  "markdown": "# Midnight ferry\n\nThe café opens at dusk & the last ferry leaves at midnight.\n\nBring the [castle map](/maps/castle).\n",
+  "title": "Midnight ferry",
+  "author": null,
+  "published": null,
+  "url": null
+}
+```
+
+`markdown` matches the plain output, including the final newline. Missing metadata is `null`.
+
+| Field | Source, in order of preference |
+|---|---|
+| `title` | Article H1, then Open Graph, then `<title>`. Linked mastheads and numbered chapters get less weight. |
+| `author` | `author`, then `article:author` |
+| `published` | `article:published_time`, then a generic date. Markula keeps the original format. |
+| `url` | HTTP(S) canonical URL, then the final URL or `--base`. Never a local path. |
 
 ## Benchmarks
 
@@ -113,63 +207,6 @@ On an Apple M5 Pro (macOS 27.0.1), we ran each CLI once per page to warm up, the
 We checked three snippets and one formatting feature per page, plus selected phrases and links. The sample skews toward technical docs, so these scores don’t generalize to the web. [Independent review is pending](https://github.com/magimetal/markula/issues/3).
 
 [Alpha results](https://github.com/magimetal/markula/releases/tag/v0.1.0-alpha.1) · [Test cases](https://github.com/magimetal/markula/blob/main/bench/probes.tsv) · [Method and earlier results](https://github.com/magimetal/markula/blob/main/bench/README.md)
-
-## One page at a time
-
-```sh
-markula article.html
-markula - < article.html
-markula 'https://go.dev/blog/go1.22' > go1.22.md
-markula --base https://example.org/notes/ saved.html
-```
-
-Markula reads UTF-8 HTML and writes Markdown to stdout. Use `-` for stdin. Files and stdin stay offline. To resolve relative links in saved HTML, give `--base` the original URL.
-
-Diagnostics go to stderr. Markula exits with `0` on success, `1` for read, fetch or extraction errors (including [empty pages](fixtures/shell.html)), or `2` for invalid arguments.
-
-### Fetching a URL
-
-Fetch only pages you’re allowed to read. Markula uses `curl` 7.63+ with HTTPS and compression support. It resolves links against the final URL or a valid `<base href>`. It doesn’t follow article links, fetch assets or run scripts.
-
-- HTTP(S) only. Markula verifies TLS certificates and pins each connection to a public IPv4 address. It rejects URLs with credentials, ignores proxies and won’t retry denials or rate limits.
-- Up to four redirects, four seconds to connect, eight seconds per hop and ten seconds overall. DNS lookups can take longer.
-- Up to 5 MiB per decoded response. The final response must be HTTP 200 with UTF-8 `text/html` or `application/xhtml+xml`.
-
-Don’t expose this CLI as a service for untrusted URLs.
-
-## JSON for scripts
-
-`markula --json fixtures/post.html` prints the [sample article](fixtures/post.html) as one line of JSON, expanded here for readability.
-
-```json
-{
-  "markdown": "# Midnight ferry\n\nThe café opens at dusk & the last ferry leaves at midnight.\n\nBring the [castle map](/maps/castle).\n",
-  "title": "Midnight ferry",
-  "author": null,
-  "published": null,
-  "url": null
-}
-```
-
-`markdown` matches the plain output, including the final newline. Missing metadata is `null`.
-
-| Field | Source, in order of preference |
-|---|---|
-| `title` | Article H1, then Open Graph, then `<title>`. Linked mastheads and numbered chapters get less weight. |
-| `author` | `author`, then `article:author` |
-| `published` | `article:published_time`, then a generic date. Markula keeps the original format. |
-| `url` | HTTP(S) canonical URL, then the final URL or `--base`. Never a local path. |
-
-## Blood library
-
-The CLI uses the same [`markula` package](https://github.com/magimetal/markula/tree/main/packages/markula) you can import into a Blood 0.0.26 project. Give it UTF-8 HTML and an optional base URL. It runs entirely in memory with `caps: []`.
-
-```blood
-let note = markula.extract("<p>See <a href='/map'>the map</a>.</p>", "https://example.org/")?
-// note.markdown is "See [the map](https://example.org/map).\n"
-```
-
-`markula.Note` has the same five fields as the JSON output. On failure, `markula.Problem.message` tells you why. See the [install instructions and runnable example](https://github.com/magimetal/markula/tree/main/packages/markula#install).
 
 ## Optional network modes
 
