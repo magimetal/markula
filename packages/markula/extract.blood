@@ -7,26 +7,26 @@ priv fn ad(name: str) -> bool {
     }
 }
 
-priv fn footnote(doc: dom.Document, id: base.NodeId, link: base.NodeId = base.NO_NODE) -> bool {
+priv fn footnote(doc: bbdom.Document, id: bbdom.NodeId, link: bbdom.NodeId = bbdom.NO_NODE) -> bool {
     let node = doc.at(id)
-    if node.id == base.NO_ATOM { return false }
-    if doc.attr(id, base.atom.ROLE) is .Some(role) && (role == "doc-footnote" || role == "doc-endnote") { return true }
-    if link.is_none() || node.name != base.atom.LI { return false }
+    if node.id == bbdom.NO_ATOM { return false }
+    if doc.attr(id, bbdom.atom.ROLE) is .Some(role) && (role == "doc-footnote" || role == "doc-endnote") { return true }
+    if link.is_none() || node.name != bbdom.atom.LI { return false }
     let key = doc.atoms.text(node.id)
     if !key.starts_with("fn") && !key.starts_with("footnote-") { return false }
-    if doc.attr(link, base.atom.ROLE) is .Some(role) && role == "doc-noteref" { return true }
+    if doc.attr(link, bbdom.atom.ROLE) is .Some(role) && role == "doc-noteref" { return true }
     let number: Option<u64> = try std.num.parse_u64(doc.text_content(link).trim())
-    number.is_some() || doc.is_element(doc.at(link).parent, base.atom.SUP)
+    number.is_some() || doc.is_element(doc.at(link).parent, bbdom.atom.SUP)
 }
 
 // A menu label alone doesn't imply navigation. Look for links without
 // independent content such as dish descriptions or prices.
-priv fn menu_links(doc: dom.Document, root: base.NodeId) -> bool {
+priv fn menu_links(doc: bbdom.Document, root: bbdom.NodeId) -> bool {
     let linked = false
     let id = doc.at(root).first
     while id.is_some() {
         let node = doc.at(id)
-        if node.name == base.atom.A {
+        if node.name == bbdom.atom.A {
             linked = true
             id = doc.next_skipping(id, root)
         } else {
@@ -37,7 +37,7 @@ priv fn menu_links(doc: dom.Document, root: base.NodeId) -> bool {
     linked
 }
 
-priv fn clutter(doc: dom.Document, id: base.NodeId, name: str) -> bool {
+priv fn clutter(doc: bbdom.Document, id: bbdom.NodeId, name: str) -> bool {
     match name {
         "article-footer" | "post-footer" | "post-navigation" | "pagination" | "pager" |
         "related" | "related-posts" | "related-articles" | "related-content" | "article-card" => true
@@ -47,7 +47,7 @@ priv fn clutter(doc: dom.Document, id: base.NodeId, name: str) -> bool {
     }
 }
 
-priv fn sibling(doc: dom.Document, id: base.NodeId, forward: bool) -> base.NodeId {
+priv fn sibling(doc: bbdom.Document, id: bbdom.NodeId, forward: bool) -> bbdom.NodeId {
     let at = id
     while at.is_some() {
         at = if forward { doc.at(at).next } else { doc.at(at).prev }
@@ -58,9 +58,9 @@ priv fn sibling(doc: dom.Document, id: base.NodeId, forward: bool) -> base.NodeI
 
 // Only treat a compact, wholly linked title (or a lone link) after prose
 // as a teaser. Inline citations and links within this document aren't cards.
-priv fn card(doc: dom.Document, id: base.NodeId) -> bool {
+priv fn card(doc: bbdom.Document, id: bbdom.NodeId) -> bool {
     let prev = sibling(doc, id, false)
-    if prev.is_none() || !doc.is_element(prev, base.atom.P) { return false }
+    if prev.is_none() || !doc.is_element(prev, bbdom.atom.P) { return false }
     let first = doc.at(id).first
     while first.is_some() && !(doc.at(first).kind is .Element) {
         if !doc.at(first).text.trim_view().is_empty() { return false }
@@ -68,49 +68,49 @@ priv fn card(doc: dom.Document, id: base.NodeId) -> bool {
     }
     if first.is_none() { return false }
     let heading = heading_level(doc.at(first).name) > 1
-    let link = if heading { doc.find(first, base.atom.A) } else { first }
-    if link.is_none() || !doc.is_element(link, base.atom.A) { return false }
-    let .Some(href) = doc.attr(link, base.atom.HREF) else { return false }
+    let link = if heading { doc.find(first, bbdom.atom.A) } else { first }
+    if link.is_none() || !doc.is_element(link, bbdom.atom.A) { return false }
+    let .Some(href) = doc.attr(link, bbdom.atom.HREF) else { return false }
     let dest = destination(href)
     if dest.is_empty() || dest.starts_with("#") { return false }
     let label = doc.text_content(link).trim()
     if label.is_empty() || (heading && doc.text_content(first).trim() != label) { return false }
     let summary = sibling(doc, first, true)
     if summary.is_none() { return doc.text_content(id).trim() == label }
-    heading && doc.is_element(summary, base.atom.P) && sibling(doc, summary, true).is_none() &&
-        doc.find(summary, base.atom.A).is_none() && doc.text_content(summary).len() <= 240
+    heading && doc.is_element(summary, bbdom.atom.P) && sibling(doc, summary, true).is_none() &&
+        doc.find(summary, bbdom.atom.A).is_none() && doc.text_content(summary).len() <= 240
 }
 
-priv fn skip(doc: dom.Document, id: base.NodeId, site: bool, referenced: bool = false) -> bool {
+priv fn skip(doc: bbdom.Document, id: bbdom.NodeId, site: bool, referenced: bool = false) -> bool {
     let node = doc.at(id)
     if !(node.kind is .Element) { return false }
     match doc.atoms.text(node.name) {
-        "a" if doc.attr(id, base.atom.HREF) is .Some(href) && href.starts_with("#") => {
+        "a" if doc.attr(id, bbdom.atom.HREF) is .Some(href) && href.starts_with("#") => {
             let text = doc.text_content(id).trim()
             if text == "¶" || text == "#" || text == "🔗" { return true }
         }
         "article" if card(doc, id) => return true
         "aside" if !referenced && !footnote(doc, id) => return true
         "nav" | "script" | "style" | "template" | "noscript" | "iframe" | "button" | "form" => return true
-        "footer" if !doc.is_element(node.parent, base.atom.BLOCKQUOTE) => return true
-        "header" if site && doc.is_element(node.parent, base.atom.BODY) => {
+        "footer" if !doc.is_element(node.parent, bbdom.atom.BLOCKQUOTE) => return true
+        "header" if site && doc.is_element(node.parent, bbdom.atom.BODY) => {
             let next = sibling(doc, id, true)
-            if next.is_none() || !doc.is_element(next, base.atom.ARTICLE) { return true }
+            if next.is_none() || !doc.is_element(next, bbdom.atom.ARTICLE) { return true }
         }
-        "h1" if doc.find(id, base.atom.A).is_some() => {
+        "h1" if doc.find(id, bbdom.atom.A).is_some() => {
             let next = sibling(doc, id, true)
-            if next.is_some() && doc.is_element(next, base.atom.H1) && doc.text_content(id).trim() != doc.text_content(next).trim() { return true }
+            if next.is_some() && doc.is_element(next, bbdom.atom.H1) && doc.text_content(id).trim() != doc.text_content(next).trim() { return true }
         }
-        "p" if node.first.is_some() && doc.find(id, base.atom.BR).is_some() && doc.find(id, base.atom.A).is_some() => {
+        "p" if node.first.is_some() && doc.find(id, bbdom.atom.BR).is_some() && doc.find(id, bbdom.atom.A).is_some() => {
             let label = doc.text_content(id).trim()
             if label.starts_with("Next article:") || label.starts_with("Previous article:") { return true }
         }
         _ => {}
     }
     if node.attrs.is_empty() { return false }
-    if doc.has_attr(id, base.atom.HIDDEN) || clutter(doc, id, doc.atoms.text(node.id)) { return true }
-    if doc.attr(id, base.atom.ARIA_HIDDEN) is .Some(hidden) && hidden == "true" { return true }
-    if doc.attr(id, base.atom.ROLE) is .Some(role) && (role == "navigation" || role == "contentinfo" || role == "doc-backlink") { return true }
+    if doc.has_attr(id, bbdom.atom.HIDDEN) || clutter(doc, id, doc.atoms.text(node.id)) { return true }
+    if doc.attr(id, bbdom.atom.ARIA_HIDDEN) is .Some(hidden) && hidden == "true" { return true }
+    if doc.attr(id, bbdom.atom.ROLE) is .Some(role) && (role == "navigation" || role == "contentinfo" || role == "doc-backlink") { return true }
     for name in node.classes {
         if clutter(doc, id, doc.atoms.text(name)) { return true }
     }
@@ -120,11 +120,11 @@ priv fn skip(doc: dom.Document, id: base.NodeId, site: bool, referenced: bool = 
 // Walk enter/leave events without using the call stack for untrusted HTML depth.
 @derive(Copy)
 priv struct Walk {
-    id: base.NodeId
+    id: bbdom.NodeId
     leaving: bool = false
 }
 
-priv fn advance(mut w: Walk, doc: dom.Document, descend: bool) {
+priv fn advance(mut w: Walk, doc: bbdom.Document, descend: bool) {
     let node = doc.at(w.id)
     if descend && !w.leaving && node.first.is_some() {
         w.id = node.first
@@ -139,18 +139,18 @@ priv fn advance(mut w: Walk, doc: dom.Document, descend: bool) {
 
 // At equal size prefer an article, then main. A bigger surrounding story
 // can still beat a nested teaser. Leave equal scores with the inner container.
-priv fn weight(tag: base.Atom) -> u64 {
-    if tag == base.atom.ARTICLE { return 4 }
-    if tag == base.atom.MAIN { return 3 }
-    if tag == base.atom.DIV || tag == base.atom.SECTION { return 2 }
+priv fn weight(tag: bbdom.Atom) -> u64 {
+    if tag == bbdom.atom.ARTICLE { return 4 }
+    if tag == bbdom.atom.MAIN { return 3 }
+    if tag == bbdom.atom.DIV || tag == bbdom.atom.SECTION { return 2 }
     0
 }
 
 // Score each container by subtracting its entry count from the running total.
 // Links neither earn points (a menu can dwarf the post) nor cost any (docs).
-priv fn select_content(doc: dom.Document) -> base.NodeId {
-    let body = doc.find(doc.root, base.atom.BODY)
-    if body.is_none() || skip(doc, body, false) { return base.NO_NODE }
+priv fn select_content(doc: bbdom.Document) -> bbdom.NodeId {
+    let body = doc.find(doc.root, bbdom.atom.BODY)
+    if body.is_none() || skip(doc, body, false) { return bbdom.NO_NODE }
     let best = body
     let score: u64 = 0
     let covered: u64 = 0
@@ -162,22 +162,22 @@ priv fn select_content(doc: dom.Document) -> base.NodeId {
     while walk.id.is_some() && walk.id != body {
         let node = doc.at(walk.id)
         let tag = node.name
-        if !walk.leaving && (skip(doc, walk.id, false) || tag == base.atom.A || heading_level(tag) > 0) {
+        if !walk.leaving && (skip(doc, walk.id, false) || tag == bbdom.atom.A || heading_level(tag) > 0) {
             advance(mut walk, doc, false)
             continue
         }
         // A div inside a quote, list, or table isn't a document candidate.
-        if node.first.is_some() && (tag == base.atom.BLOCKQUOTE || tag == base.atom.TABLE ||
-            tag == base.atom.OL || tag == base.atom.UL || tag == base.atom.FIGURE || tag == base.atom.DL) {
+        if node.first.is_some() && (tag == bbdom.atom.BLOCKQUOTE || tag == bbdom.atom.TABLE ||
+            tag == bbdom.atom.OL || tag == bbdom.atom.UL || tag == bbdom.atom.FIGURE || tag == bbdom.atom.DL) {
             if walk.leaving { boundary -= 1 } else { boundary += 1 }
         }
-        if tag == base.atom.MAIN || (tag == base.atom.ARTICLE && fallback == body) { fallback = walk.id }
+        if tag == bbdom.atom.MAIN || (tag == bbdom.atom.ARTICLE && fallback == body) { fallback = walk.id }
         if node.kind is .Text {
             let length = node.text.trim_view().len()
             total += length
-            if length > 0 && doc.at(node.parent).name == base.atom.P { total += 16 }
+            if length > 0 && doc.at(node.parent).name == bbdom.atom.P { total += 16 }
         }
-        let factor = if doc.attr(walk.id, base.atom.ROLE) is .Some(role) && role == "main" { 3 } else { weight(tag) }
+        let factor = if doc.attr(walk.id, bbdom.atom.ROLE) is .Some(role) && role == "main" { 3 } else { weight(tag) }
         if boundary == 0 && node.first.is_some() && factor > 0 {
             if walk.leaving {
                 let size = total - (starts.pop() ?? total)
@@ -196,31 +196,34 @@ priv fn select_content(doc: dom.Document) -> base.NodeId {
     // A section is a chapter, not a document. When no semantic container
     // won, retain other body prose too, but don't promote link-only menus.
     if score == covered * 2 && total > covered {
-        if doc.is_element(best, base.atom.SECTION) || total - covered > 128 || covered < 1024 { return body }
+        if doc.is_element(best, bbdom.atom.SECTION) || total - covered > 128 || covered < 1024 { return body }
     }
     best
 }
 
-priv struct Problem { message: str }
+/// An invalid base URL, an incomplete document or no readable content.
+pub struct Problem { pub message: str }
 
-// parse_text returns the prefix on a node cutoff; never publish that as a note.
-priv fn parse(input: str, limit: u64) -> dom.Document fails { Problem } {
-    let doc = dom.Document.new()
-    let parser = html.Parser.new(html.Options { max_nodes: limit })
-    parser.feed_text(mut doc, input)
-    parser.finish()
-    while !(parser.run(mut doc) is .Done) {}
-    if parser.is_cut() { fail Problem { message: "HTML exceeds the $limit node limit" } }
+priv fn parse(input: str, limit: u64) -> bbdom.Document fails { Problem } {
+    let .Some(doc) = bbdom.parse(input, limit) else {
+        fail Problem { message: "HTML exceeds the $limit node limit" }
+    }
     doc
 }
 
-priv fn convert(input: str, page: str) -> Note fails { Problem } {
+/// Extract one UTF-8 document offline. Supply its HTTP(S) URL to resolve links.
+pub fn extract(input: str, base_url: str = "") -> Note fails { Problem } {
+    let page = ""
+    if !base_url.is_empty() {
+        let .Some(url) = web_url("", base_url) else { fail Problem { message: "invalid base URL" } }
+        page = url
+    }
     let doc = parse(input, 200_000)?
     let root = select_content(doc)
     let note = Note {}
     if root.is_some() {
-        let base_url = metadata(doc, page, mut note)
-        let md = markdown(doc, root, base_url)
+        let link_base = metadata(doc, page, mut note)
+        let md = markdown(doc, root, link_base)
         if !md.title.is_empty() {
             // Prefer the matching page title over a numbered first chapter.
             let chapter = md.title.byte(0) >= '0' && md.title.byte(0) <= '9' && md.title.contains(". ")

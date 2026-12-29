@@ -1,4 +1,4 @@
-namespace markula
+namespace markula.cli
 
 priv const MAX_BYTES: u64 = 5 * 1024 * 1024
 priv const TOO_LARGE: str = "response exceeds 5 MiB"
@@ -19,29 +19,29 @@ priv fn public_ip(ip: std.sys.Ipv4Addr) -> bool {
     }
 }
 
-priv fn connection(url: str, local: str) -> str needs { std.sys.Dns } fails { Problem } {
-    let target = std.url.parse(url) catch { _ => fail Problem { message: "invalid URL" } }
+priv fn connection(url: str, local: str) -> str needs { std.sys.Dns } fails { markula.Problem } {
+    let target = std.url.parse(url) catch { _ => fail markula.Problem { message: "invalid URL" } }
     let origin = "${target.scheme}://${target.host}"
     if target.port is .Some(port) { origin.push(":$port") }
     if target.host == "127.0.0.1" && origin == local { return "::127.0.0.1:" }
-    let addrs = std.sys.Dns.resolve(target.host) catch { _ => fail Problem { message: "cannot resolve host" } }
+    let addrs = std.sys.Dns.resolve(target.host) catch { _ => fail markula.Problem { message: "cannot resolve host" } }
     for addr in addrs {
         if (try std.sys.Ipv4Addr.parse(addr)) is .Ok(ip) && public_ip(ip) { return "::$addr:" }
     }
-    fail Problem { message: "expected a public IPv4 address" }
+    fail markula.Problem { message: "expected a public IPv4 address" }
 }
 
 // One curl process per hop, no shell, config file, globbing or automatic redirects.
 // Keep status metadata on a separate pipe; even a binary body cannot forge it.
-priv fn fetch(input: str) -> Note needs { std.sys.Process, std.sys.Clock, std.sys.Env, std.sys.Dns } fails { Problem } {
-    let .Some(url) = web_url("", input) else {
-        fail Problem { message: "expected an HTTP(S) URL without credentials" }
+priv fn fetch(input: str) -> markula.Note needs { std.sys.Process, std.sys.Clock, std.sys.Env, std.sys.Dns } fails { markula.Problem } {
+    let .Some(url) = markula.web_url("", input) else {
+        fail markula.Problem { message: "expected an HTTP(S) URL without credentials" }
     }
     let deadline = std.sys.Clock.now() + 10_000_000_000
     for hop in 0..=4 {
         let pin = connection(url, std.sys.Env.var("MARKULA_TEST_ORIGIN") ?? "")?
         let now = std.sys.Clock.now()
-        if now >= deadline { fail Problem { message: "request timed out" } }
+        if now >= deadline { fail markula.Problem { message: "request timed out" } }
         let cmd = std.sys.command("curl")
         cmd.timeout_ns = deadline - now
         cmd.args = ["-q", "--noproxy", "*", "--connect-to", pin, "--silent", "--fail", "--globoff", "--proto", "=http,https",
@@ -50,38 +50,38 @@ priv fn fetch(input: str) -> Note needs { std.sys.Process, std.sys.Clock, std.sy
             "--write-out", "%{stderr}%{response_code}\n%{content_type}\n%{redirect_url}", "--url", url.clone()]
         // curl's file-size limit alone does not bound decoded or chunked bodies.
         let result = std.sys.run_bytes(cmd, MAX_BYTES) catch {
-            e => fail Problem { message: "cannot run curl: ${e.kind.message()}" }
+            e => fail markula.Problem { message: "cannot run curl: ${e.kind.message()}" }
         }
-        if result.truncated { fail Problem { message: TOO_LARGE } }
-        if result.timed_out { fail Problem { message: "request timed out" } }
-        let .Code { code } = result.status else { fail Problem { message: "curl terminated unexpectedly" } }
+        if result.truncated { fail markula.Problem { message: TOO_LARGE } }
+        if result.timed_out { fail markula.Problem { message: "request timed out" } }
+        let .Code { code } = result.status else { fail markula.Problem { message: "curl terminated unexpectedly" } }
         let report = std.text.from_utf8(result.stderr) ?? ""
         let fields = report.split("\n")
         match code {
             0 => {}
-            22 if !fields.is_empty() => fail Problem { message: "HTTP ${fields[0]}" }
-            28 => fail Problem { message: "request timed out" }
-            60 => fail Problem { message: "TLS certificate verification failed" }
-            63 => fail Problem { message: TOO_LARGE }
-            _ => fail Problem { message: "transfer failed (curl exit $code)" }
+            22 if !fields.is_empty() => fail markula.Problem { message: "HTTP ${fields[0]}" }
+            28 => fail markula.Problem { message: "request timed out" }
+            60 => fail markula.Problem { message: "TLS certificate verification failed" }
+            63 => fail markula.Problem { message: TOO_LARGE }
+            _ => fail markula.Problem { message: "transfer failed (curl exit $code)" }
         }
-        if fields.len() != 3 { fail Problem { message: "invalid curl response metadata" } }
+        if fields.len() != 3 { fail markula.Problem { message: "invalid curl response metadata" } }
         let status = fields[0]
         if status == "301" || status == "302" || status == "303" || status == "307" || status == "308" {
-            if hop == 4 { fail Problem { message: "too many redirects" } }
-            let .Some(next) = web_url("", fields[2]) else { fail Problem { message: "invalid or unsupported redirect" } }
+            if hop == 4 { fail markula.Problem { message: "too many redirects" } }
+            let .Some(next) = markula.web_url("", fields[2]) else { fail markula.Problem { message: "invalid or unsupported redirect" } }
             url = next
             continue
         }
-        if status != "200" { fail Problem { message: "HTTP $status: expected a complete page" } }
+        if status != "200" { fail markula.Problem { message: "HTTP $status: expected a complete page" } }
         let mime = fields[1].split(";")[0].trim()
         if !mime.eq_ignore_ascii_case("text/html") && !mime.eq_ignore_ascii_case("application/xhtml+xml") {
-            fail Problem { message: "expected HTML Content-Type" }
+            fail markula.Problem { message: "expected HTML Content-Type" }
         }
         let html = std.text.from_utf8(result.stdout) catch {
-            std.Malformed { .. } => fail Problem { message: "response is not valid UTF-8" }
+            std.Malformed { .. } => fail markula.Problem { message: "response is not valid UTF-8" }
         }
-        return convert(html, url)?
+        return markula.extract(html, url)?
     }
-    fail Problem { message: "too many redirects" }
+    fail markula.Problem { message: "too many redirects" }
 }

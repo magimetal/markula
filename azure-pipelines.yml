@@ -44,6 +44,7 @@ jobs:
           blood build --release --frozen -o ./markula
           ./scripts/test-cli.sh
           python3 scripts/test-network.py
+          sh scripts/check-package-distribution.sh HEAD
           git diff --exit-code HEAD
         displayName: Verify source revision, build and test Markula
 

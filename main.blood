@@ -1,18 +1,18 @@
-namespace markula
+namespace markula.cli
 
-priv const VERSION: str = "0.1.0-alpha.1"
+priv const VERSION: str = "0.1.0-alpha.2"
 priv const USAGE: str = "Usage: markula [--json] FILE|-|URL\n       markula [--json] --base URL FILE|-\n       markula [--json] --render URL [--timeout SECONDS]\n       markula [--json] --bearer URL  (HTTPS; read token from stdin)\n       markula crawl URL [--depth N] [--max-pages N] [--timeout SECONDS]\n                     [--max-bytes N] [--sitemap] [--output DIR | --json]\n       markula --help | --version\nRendering and crawling are experimental.\nRead UTF-8 HTML from a file, stdin (-) or one HTTP(S) URL (requires curl).\nWrite Markdown to stdout. --json includes markdown, title, author, published and url."
 
-priv fn load(path: str, page: str) -> Note needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, std.sys.Clock, std.sys.Env, std.sys.Dns } fails { Problem } {
+priv fn load(path: str, page: str) -> markula.Note needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, std.sys.Clock, std.sys.Env, std.sys.Dns } fails { markula.Problem } {
     if path.contains("://") { return fetch(path)? }
     let input = try {
         if path == "-" { std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()? }
         else { std.sys.Fs.read_text(path)? }
     } catch {
-        std.sys.IoError { kind, .. } => fail Problem { message: "cannot read input: ${kind.message()}" }
-        std.Malformed { .. } => fail Problem { message: "input is not valid UTF-8" }
+        std.sys.IoError { kind, .. } => fail markula.Problem { message: "cannot read input: ${kind.message()}" }
+        std.Malformed { .. } => fail markula.Problem { message: "input is not valid UTF-8" }
     }
-    convert(input, page)?
+    markula.extract(input, page)?
 }
 
 priv fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, std.sys.Clock, std.sys.Env, std.sys.Dns } fails { std.sys.IoError } {
@@ -43,7 +43,7 @@ priv fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Proces
     }
     let page = ""
     if args.len() == index + 3 && args[index] == "--base" {
-        let .Some(url) = web_url("", args[index + 1]) else {
+        let .Some(url) = markula.web_url("", args[index + 1]) else {
             std.sys.Stdio.eprintln("markula: invalid base URL")
             return 2
         }
@@ -69,7 +69,7 @@ priv fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Proces
     }
     let source = if path == "-" { "stdin" } else if path.contains("://") { "URL" } else { path }
     let note = load(path, page) catch {
-        Problem { message } => {
+        markula.Problem { message } => {
             std.sys.Stdio.eprintln("markula: $source: $message")
             return 1
         }

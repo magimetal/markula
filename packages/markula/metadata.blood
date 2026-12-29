@@ -1,15 +1,17 @@
 namespace markula
 
+/// Markdown and the metadata found in the same document. Missing fields are .None.
 @derive(std.Json)
-priv struct Note {
-    markdown: str = ""
-    title: Option<str> = .None
-    author: Option<str> = .None
-    published: Option<str> = .None
-    url: Option<str> = .None
+pub struct Note {
+    pub markdown: str = ""
+    pub title: Option<str> = .None
+    pub author: Option<str> = .None
+    pub published: Option<str> = .None
+    pub url: Option<str> = .None
 }
 
-priv fn web_url(base_url: str, value: str) -> Option<str> {
+/// Resolve a credential-free HTTP(S) URL. An empty base requires an absolute URL.
+pub fn web_url(base_url: str, value: str) -> Option<str> {
     let raw = value.trim_view()
     if raw.is_empty() { return .None }
     let url = try {
@@ -20,14 +22,14 @@ priv fn web_url(base_url: str, value: str) -> Option<str> {
 }
 
 // Only consult the document head. A byline or canonical inside a card isn't the page's.
-priv fn metadata(doc: dom.Document, page: str, mut note: Note) -> str {
-    let head = doc.find(doc.root, base.atom.HEAD)
+priv fn metadata(doc: bbdom.Document, page: str, mut note: Note) -> str {
+    let head = doc.find(doc.root, bbdom.atom.HEAD)
     if !page.is_empty() { note.url = .Some(page.clone()) }
     if head.is_none() { return page.clone() }
     let base_url = page.clone()
     let base_id = doc.at(head).first
     while base_id.is_some() {
-        if doc.is_element(base_id, base.atom.BASE) && doc.attr(base_id, base.atom.HREF) is .Some(href) {
+        if doc.is_element(base_id, bbdom.atom.BASE) && doc.attr(base_id, bbdom.atom.HREF) is .Some(href) {
             if web_url(page, href) is .Some(url) { base_url = url }
             break
         }
@@ -37,19 +39,19 @@ priv fn metadata(doc: dom.Document, page: str, mut note: Note) -> str {
     let id = doc.at(head).first
     while id.is_some() {
         let node = doc.at(id)
-        if node.name == base.atom.TITLE && note.title.is_none() {
+        if node.name == bbdom.atom.TITLE && note.title.is_none() {
             let title = std.text.join(doc.text_content(id).split_whitespace(), " ")
             if !title.is_empty() { note.title = .Some(title) }
         }
-        if node.name == base.atom.LINK && canonical.is_none() &&
-            doc.attr(id, base.atom.REL) is .Some(rel) && doc.attr(id, base.atom.HREF) is .Some(href) {
+        if node.name == bbdom.atom.LINK && canonical.is_none() &&
+            doc.attr(id, bbdom.atom.REL) is .Some(rel) && doc.attr(id, bbdom.atom.HREF) is .Some(href) {
             for token in rel.split_whitespace() {
                 if token.eq_ignore_ascii_case("canonical") { canonical = web_url(base_url, href) }
             }
         }
-        if node.name == base.atom.META && doc.attr(id, base.atom.CONTENT) is .Some(content) && !content.trim_view().is_empty() {
-            let key = if doc.attr(id, base.atom.NAME) is .Some(name) { base.own(name).ascii_lower_str() }
-                else if doc.attr(id, base.atom.PROPERTY) is .Some(prop) { base.own(prop).ascii_lower_str() } else { "" }
+        if node.name == bbdom.atom.META && doc.attr(id, bbdom.atom.CONTENT) is .Some(content) && !content.trim_view().is_empty() {
+            let key = if doc.attr(id, bbdom.atom.NAME) is .Some(name) { bbdom.own(name).ascii_lower_str() }
+                else if doc.attr(id, bbdom.atom.PROPERTY) is .Some(prop) { bbdom.own(prop).ascii_lower_str() } else { "" }
             match key {
                 "og:title" => note.title = .Some(content.trim())
                 "author" => note.author = .Some(content.trim())

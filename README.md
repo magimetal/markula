@@ -7,7 +7,7 @@ Markula turns web pages into Markdown. It looks for the article, skips menus and
 
 Read a file, pipe in HTML or fetch a URL with `curl`. For static pages, you won’t need Python, Node.js or a browser.
 
-[Install](#install) · [Usage](#one-page-at-a-time) · [JSON](#json-for-scripts) · [Benchmarks](#benchmarks) · [Agent skill](#agent-skill)
+[Install](#install) · [Usage](#one-page-at-a-time) · [JSON](#json-for-scripts) · [Blood library](#blood-library) · [Benchmarks](#benchmarks) · [Agent skill](#agent-skill)
 
 ## First bite
 
@@ -26,7 +26,7 @@ Bring the [map](/map).
 
 ### From source
 
-Install [Blood 0.0.22](https://github.com/anomalyco/blood/releases/tag/v0.0.22), Clang 16+ and Git. If you’ve already cloned Markula, skip the first two lines.
+Install [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), Clang 16+ and Git. If you’ve already cloned Markula, skip the first two lines.
 
 ```sh
 git clone https://github.com/magimetal/markula.git
@@ -112,7 +112,7 @@ On an Apple M5 Pro (macOS 27.0.1), we ran each CLI once per page to warm up, the
 
 We checked three snippets and one formatting feature per page, plus selected phrases and links. The sample skews toward technical docs, so these scores don’t generalize to the web. [Independent review is pending](https://github.com/magimetal/markula/issues/3).
 
-[Alpha results](https://github.com/magimetal/markula/blob/main/PRERELEASE.md) · [Test cases](https://github.com/magimetal/markula/blob/main/bench/probes.tsv) · [Method and earlier results](https://github.com/magimetal/markula/blob/main/bench/README.md)
+[Alpha results](https://github.com/magimetal/markula/releases/tag/v0.1.0-alpha.1) · [Test cases](https://github.com/magimetal/markula/blob/main/bench/probes.tsv) · [Method and earlier results](https://github.com/magimetal/markula/blob/main/bench/README.md)
 
 ## One page at a time
 
@@ -159,6 +159,17 @@ Don’t expose this CLI as a service for untrusted URLs.
 | `author` | `author`, then `article:author` |
 | `published` | `article:published_time`, then a generic date. Markula keeps the original format. |
 | `url` | HTTP(S) canonical URL, then the final URL or `--base`. Never a local path. |
+
+## Blood library
+
+The CLI uses the same [`markula` package](https://github.com/magimetal/markula/tree/main/packages/markula) you can import into a Blood 0.0.26 project. Give it UTF-8 HTML and an optional base URL. It runs entirely in memory with `caps: []`.
+
+```blood
+let note = markula.extract("<p>See <a href='/map'>the map</a>.</p>", "https://example.org/")?
+// note.markdown is "See [the map](https://example.org/map).\n"
+```
+
+`markula.Note` has the same five fields as the JSON output. On failure, `markula.Problem.message` tells you why. See the [install instructions and runnable example](https://github.com/magimetal/markula/tree/main/packages/markula#install).
 
 ## Optional network modes
 
@@ -240,6 +251,9 @@ blood build -o ./markula
 ./scripts/test-cli.sh
 python3 scripts/test-network.py
 
+# Test the committed library in two standalone Blood projects
+sh scripts/check-package-distribution.sh HEAD
+
 # Optional browser tests (Playwright and Chrome)
 python3 scripts/test-network.py --render
 
@@ -247,7 +261,7 @@ python3 scripts/test-network.py --render
 python3 scripts/live.py
 ```
 
-Markula uses a pinned version of Blood Browser’s [HTML parser](https://github.com/context-dot-dev/blood-browser/tree/b19ecb0e0e1c3501ef0f910569a9e6e826faf8fb/pkg/html) and DOM types.
+[Blood’s `html` package](https://github.com/anomalyco/blood/tree/v0.0.26/pkg/html) decodes character references. Markula builds the document tree with a [UTF-8 parser adapted from Blood Browser](https://github.com/magimetal/markula/blob/main/vendor/blood-browser/VENDOR.md).
 
 ## License
 

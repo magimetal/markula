@@ -9,10 +9,10 @@ priv struct Table {
     header: bool = false
 }
 
-priv fn separator(doc: dom.Document, id: base.NodeId) -> str {
-    let align = if doc.attr(id, base.atom.ALIGN) is .Some(a) { a.trim() } else { "" }
-    if doc.attr(id, base.atom.STYLE) is .Some(css) {
-        for rule in base.own(css).split(";") {
+priv fn separator(doc: bbdom.Document, id: bbdom.NodeId) -> str {
+    let align = if doc.attr(id, bbdom.atom.ALIGN) is .Some(a) { a.trim() } else { "" }
+    if doc.attr(id, bbdom.atom.STYLE) is .Some(css) {
+        for rule in bbdom.own(css).split(";") {
             let parts = rule.split(":")
             if parts.len() == 2 && parts[0].trim().eq_ignore_ascii_case("text-align") { align = parts[1].trim() }
         }
@@ -25,11 +25,11 @@ priv fn separator(doc: dom.Document, id: base.NodeId) -> str {
     }
 }
 
-priv fn end_cell(mut md: Markdown, doc: dom.Document, id: base.NodeId) {
+priv fn end_cell(mut md: Markdown, doc: bbdom.Document, id: bbdom.NodeId) {
     let col = md.table.row.len()
     if col == md.table.separators.len() { md.table.separators.push(separator(doc, id)) }
-    if md.table.rows.is_empty() && doc.is_element(id, base.atom.TH) {
-        if !(doc.attr(id, base.atom.SCOPE) is .Some(scope) && scope == "row") { md.table.header = true }
+    if md.table.rows.is_empty() && doc.is_element(id, bbdom.atom.TH) {
+        if !(doc.attr(id, bbdom.atom.SCOPE) is .Some(scope) && scope == "row") { md.table.header = true }
     }
     md.table.row.push(md.line.replace("|", "\\|").replace("\n", "<br>"))
     md.line.clear()

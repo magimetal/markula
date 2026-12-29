@@ -1,0 +1,67 @@
+/// One complete UTF-8 document. No network decoding, scripting or document.write.
+namespace bbdom
+
+priv struct Parser {
+    // The tokenizer.
+    priv state: State = .Data
+    priv raw_state: State = .Data
+    priv tmp: std.bytes.Bytes = std.bytes.Bytes.new()
+    priv name: std.bytes.Bytes = std.bytes.Bytes.new()
+    priv val: std.bytes.Bytes = std.bytes.Bytes.new()
+    priv comment: std.bytes.Bytes = std.bytes.Bytes.new()
+    priv naming_tag: bool = false
+    priv attr_open: bool = false
+    priv pi_target: str = ""
+    priv doctype: DoctypeToken = DoctypeToken {}
+    priv names: Vec<CachedName>
+    /// Per attribute atom, the last tag that had it.
+    priv seen: Vec<u32> = []
+    priv tag_serial: u32 = 0
+    // The current tag.
+    priv tag_name: bbdom.Atom = bbdom.NO_ATOM
+    priv is_end: bool = false
+    priv self_closing: bool = false
+    priv attrs: Vec<bbdom.Attr> = []
+    priv last_start: bbdom.Atom = bbdom.NO_ATOM
+    // The tree builder.
+    priv mode: Mode = .Initial
+    /// Where "text" and "in table text" go back to.
+    priv back: Mode = .Initial
+    priv templates: Vec<Mode> = []
+    priv open: Vec<Open> = []
+    priv counts: Vec<u32> = []
+    priv fmt: Vec<Fmt> = []
+    priv kept: Vec<Vec<bbdom.Attr>> = []
+    priv context: Open = NO_CONTEXT
+    priv head: bbdom.NodeId = bbdom.NO_NODE
+    priv form: bbdom.NodeId = bbdom.NO_NODE
+    priv frameset_ok: bool = true
+    priv clone_budget: u64 = CLONE_LIMIT
+    priv foster: bool = false
+    priv skip_lf: bool = false
+    priv table_text: str = ""
+    priv spell: Spellings = Spellings {}
+    priv max_len: u64
+}
+
+const NO_CONTEXT: Open = Open { node: bbdom.NO_NODE, name: bbdom.NO_ATOM, tag: .Other, ns: .None, flags: 0 }
+const NAME_SLOTS: u64 = 1024
+
+/// A cut tree is not a usable document, even when the prefix contains prose.
+pub fn parse(text: str, limit: u64) -> Option<bbdom.Document> {
+    let doc = bbdom.Document.new()
+    let names: Vec<CachedName> = Vec.with_capacity(NAME_SLOTS)
+    for _ in 0..NAME_SLOTS { names.push(CachedName {}) }
+    let p = Parser { names: move names, max_len: doc.nodes.len().saturating_add(limit) }
+    if text.contains("\r") {
+        let normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+        tokenize(mut p, mut doc, normalized)
+    } else {
+        tokenize(mut p, mut doc, text)
+    }
+    if doc.nodes.len() > p.max_len { return .None }
+    tokenize_end(mut p, mut doc)
+    on_end(mut p, mut doc)
+    if doc.nodes.len() > p.max_len { return .None }
+    .Some(move doc)
+}

@@ -1,39 +1,13 @@
 Lock {
   deps: [
     LockedDep {
-      name: "base"
-      url: "https://github.com/context-dot-dev/blood-browser.git"
-      version: "0.1.0"
-      commit: "b19ecb0e0e1c3501ef0f910569a9e6e826faf8fb"
-      hash: "blake3:58530ad74ee12ed02b400a6376ae65f0fc3baf9a596c73d1a2b932f2b913d623"
-      path: "pkg/base"
-    }
-    LockedDep {
-      name: "dom"
-      url: "https://github.com/context-dot-dev/blood-browser.git"
-      version: "0.1.0"
-      commit: "b19ecb0e0e1c3501ef0f910569a9e6e826faf8fb"
-      hash: "blake3:74f5d9e898c6a138e85c6ae4dc3defcbc07560b72509baf0d330c2580fbf7abf"
-      path: "pkg/dom"
-      deps: ["base"]
-    }
-    LockedDep {
       name: "html"
-      url: "https://github.com/context-dot-dev/blood-browser.git"
-      version: "0.1.0"
-      commit: "b19ecb0e0e1c3501ef0f910569a9e6e826faf8fb"
-      hash: "blake3:4fc86fe578ac506ec4f378104aa8714773960b7aad46cc10a01f92e4b1292338"
-      path: "pkg/html"
-      deps: ["base", "dom", "xml"]
-    }
-    LockedDep {
-      name: "xml"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"
-      ref: "refs/tags/v0.0.22"
-      commit: "0d07ddcf89721ce27cff19f8a346029fc0f28937"
-      hash: "blake3:ca2dd77929802bd272f4bb002db52121cb9a962fe95f6949831f1b8f889f070e"
-      path: "pkg/xml"
+      ref: "refs/tags/v0.0.26"
+      commit: "5e39bf1df33b6f948a10ad29dc8060682bf0233d"
+      hash: "blake3:164602169fc9b3b85f1164b3439c19ad9514f593584e7ec2a5356a5707702b20"
+      path: "pkg/html"
     }
   ]
 }

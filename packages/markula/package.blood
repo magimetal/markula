@@ -1,0 +1,7 @@
+/// Turn HTML into Markdown and metadata without I/O.
+Package {
+    name: "markula"
+    version: "0.1.0-alpha.2"
+    caps: []
+    deps: [Dep { name: "bbdom", caps: [] }]
+}

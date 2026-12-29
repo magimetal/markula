@@ -1,0 +1,22 @@
+/// Shared plain types. Nothing here knows about the DOM, CSS or JavaScript.
+namespace bbdom
+
+/// A node in a `bbdom.Document`: an index into its arena. Nodes are never moved.
+@derive(Copy, Eq, Ord, Hash, Show)
+pub struct NodeId { pub ix: u32 }
+
+pub const NO_NODE: NodeId = NodeId { ix: 0xFFFF_FFFF }
+
+@inline
+pub fn NodeId.is_none(n: NodeId) -> bool { n.ix == 0xFFFF_FFFF }
+
+@inline
+pub fn NodeId.is_some(n: NodeId) -> bool { n.ix != 0xFFFF_FFFF }
+
+/// An owned copy of `s`. Use this, not `s.clone()`, to keep text that came in through a `str`
+/// parameter: the compiler's `clone` of a `str` parameter does not always give an owned copy.
+pub fn own(s: str) -> str {
+    let out: str = ""
+    out.push(s)
+    out
+}

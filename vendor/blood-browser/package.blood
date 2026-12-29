@@ -1,0 +1,7 @@
+/// UTF-8 tree builder and DOM adapted from Blood Browser. See VENDOR.md.
+Package {
+    name: "bbdom"
+    version: "0.1.0"
+    caps: []
+    deps: [Dep { name: "html", source: .Blood, caps: [] }]
+}

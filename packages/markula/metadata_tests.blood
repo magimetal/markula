@@ -8,7 +8,7 @@ test "prefer visible title, named author, publication time and canonical" {
         <link rel="Canonical" href="https://example.org/note">
         <article><h1><a href="/">&quot;東京&quot; 🌙</a></h1><p>Read.</p></article>
         """
-    let note = convert(input, "")?
+    let note = extract(input, "")?
     assert note.title == .Some("\"東京\" 🌙")
     assert note.author == .Some("Zoë")
     assert note.published == .Some("2026-04-01")
@@ -16,15 +16,23 @@ test "prefer visible title, named author, publication time and canonical" {
 }
 
 test "ignore invalid and guessed URLs and fall back to document title" {
-    let note = convert("<title>Guide</title><link rel='canonical' href='javascript:x'><meta property='og:url' content='https://example.org'><p>Hey", "")?
+    let note = extract("<title>Guide</title><link rel='canonical' href='javascript:x'><meta property='og:url' content='https://example.org'><p>Hey", "")?
     assert note.title == .Some("Guide")
     assert note.url.is_none() && note.author.is_none() && note.published.is_none()
 }
 
 test "resolve links and canonical with a valid base only when fetched" {
     let input = "<base href='../assets/'><link rel='canonical' href='note'><p><a href='up#top'>go</a>"
-    let note = convert(input, "https://example.com/path/doc")?
+    let note = extract(input, "https://example.com/path/doc")?
     assert note.url == .Some("https://example.com/assets/note")
     assert note.markdown == "[go](https://example.com/assets/up#top)\n"
-    assert convert(input, "")?.markdown == "[go](up#top)\n"
+    assert extract(input, "")?.markdown == "[go](up#top)\n"
+}
+
+test "the offline API validates the optional base URL before extraction" {
+    let page = "<p><a href='map'>Map</a></p>"
+    assert extract(page)?.markdown == "[Map](map)\n"
+    assert (try extract(page, "file:///tmp/post")) is .Err(_)
+    assert (try extract(page, "https://name:password@example.org/")) is .Err(_)
+    assert (try extract("<nav>Menu</nav>")) is .Err(_)
 }

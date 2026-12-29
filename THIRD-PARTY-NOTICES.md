@@ -1,18 +1,18 @@
 # Third-party notices
 
-These terms apply to the dependencies below, not to Markula itself.
+These terms apply to the dependencies below.
 
-## Blood 0.0.22
+## Blood 0.0.26
 
-Markula links Blood's standard library, runtime and XML package. See the
+Markula links Blood's standard library, runtime and [HTML package](https://github.com/anomalyco/blood/tree/v0.0.26/pkg/html). See the
 [MIT license](notices/blood/LICENSE), [Unicode License V3](notices/blood/UNICODE-LICENSE.txt)
 and [upstream notices](notices/blood/THIRD-PARTY-NOTICES.md) copied from the
-[Blood 0.0.22 distribution](https://github.com/anomalyco/blood/releases/tag/v0.0.22).
+[Blood 0.0.26 distribution](https://github.com/anomalyco/blood/releases/tag/v0.0.26).
 The upstream notices also cover parts of the toolchain not linked here.
 
 ## Blood Browser
 
-The base, DOM and HTML packages come from [Blood Browser at b19ecb0](https://github.com/context-dot-dev/blood-browser/tree/b19ecb0e0e1c3501ef0f910569a9e6e826faf8fb).
+Markula adapts parts of the base, DOM and HTML packages from [Blood Browser at b19ecb0](https://github.com/context-dot-dev/blood-browser/tree/b19ecb0e0e1c3501ef0f910569a9e6e826faf8fb).
 
 MIT License
 
@@ -38,9 +38,9 @@ SOFTWARE.
 
 ## WHATWG tables
 
-Blood Browser's HTML character references and encoding tables are derived
-from the [HTML](https://html.spec.whatwg.org/) and [Encoding](https://encoding.spec.whatwg.org/)
-standards. Their source-code portions use the following license.
+Blood’s HTML character reference table derives from the
+[HTML standard](https://html.spec.whatwg.org/multipage/named-characters.html).
+The following license covers the source-code portions of the standard.
 
 Copyright © WHATWG (Apple, Google, Mozilla, Microsoft).
 

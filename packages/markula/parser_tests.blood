@@ -1,0 +1,53 @@
+namespace markula
+
+test "the parser recovers unclosed paragraphs and decodes entities once" {
+    let input = "<nav>Shop</nav><article><p>Café &amp; tea<p> &amp;lt;</article>"
+    let doc = parse(input, 200_000)?
+    let article = doc.find(doc.root, bbdom.atom.ARTICLE)
+    assert article.is_some()
+    assert doc.text_content(article) == "Café & tea &lt;"
+}
+
+test "do not accept a parse cut short after readable prose" {
+    let input = "<article><p>Readable</p><p>Not the end</p></article>"
+    assert (try parse(input, 6)) is .Err(_)
+}
+
+test "decode named and numeric character references in data and title only once" {
+    let input = "<title>&amp;lt; &notit; &#128;</title><script>&amp;</script><p>&NotEqualTilde; &lt;b&gt;"
+    let doc = parse(input, 200_000)?
+    assert doc.text_content(doc.find(doc.root, bbdom.atom.TITLE)) == "&lt; ¬it; €"
+    assert doc.text_content(doc.find(doc.root, bbdom.atom.SCRIPT)) == "&amp;"
+    assert doc.text_content(doc.find(doc.root, bbdom.atom.P)) == "≂̸ <b>"
+}
+
+test "preserve ambiguous ampersands in quoted, bare and malformed attributes" {
+    let links = [
+        "<a href='?q=1&not=2&amp;v=3&ampx'>",
+        "<a href=?q=1&not=2&amp;v=3&ampx>",
+        "<a title='x\u{0}y' href='?q=1&not=2&amp;v=3&ampx'>"
+    ]
+    for link in links {
+        let doc = parse(link, 200_000)?
+        let a = doc.find(doc.root, bbdom.atom.A)
+        assert doc.attr(a, bbdom.atom.HREF) == .Some("?q=1&not=2&v=3&ampx")
+    }
+}
+
+test "normalize source newlines before decoding references" {
+    let doc = parse("<pre>\r\na\rb\r\nc&#13;d</pre>", 200_000)?
+    assert doc.text_content(doc.find(doc.root, bbdom.atom.PRE)) == "a\nb\nc\rd"
+}
+
+test "keep literal ampersands at end of input and in raw text" {
+    let input = "<style>div::before { content: '&lt;' }</style><p>&amp;&"
+    let doc = parse(input, 200_000)?
+    assert doc.text_content(doc.find(doc.root, bbdom.atom.STYLE)) == "div::before { content: '&lt;' }"
+    assert doc.text_content(doc.find(doc.root, bbdom.atom.P)) == "&&"
+}
+
+test "reject partial documents even when implied elements exceed the limit" {
+    assert (try parse("", 2)) is .Err(_)
+    let doc = parse("", 3)?
+    assert doc.find(doc.root, bbdom.atom.BODY).is_some()
+}
