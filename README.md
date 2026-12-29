@@ -46,11 +46,10 @@ The [`markula` package](https://github.com/magimetal/markula/tree/main/packages/
 
 ### Add it to your project
 
-Run this from your [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26) project directory. It pins a tested revision and writes the lockfile.
+Run this from your [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26) project directory. It adds Markula v0.1.0-alpha.2 and writes the lockfile.
 
 ```sh
-blood pkg add github:magimetal/markula@6a86b1ee54e86c496b900c9a039251a8bfe03b42 \
-  --path packages/markula
+blood pkg add github:magimetal/markula --tag v0.1.0-alpha.2 --path packages/markula
 ```
 
 The [package guide](https://github.com/magimetal/markula/tree/main/packages/markula#install) includes a complete `package.blood` and a runnable example.
@@ -89,12 +88,12 @@ The symlink points into this checkout. Skip the last two lines to use `./markula
 
 #### From a prerelease archive
 
-Download your platform’s archive and matching `.sha256` file from [GitHub Releases](https://github.com/magimetal/markula/releases) into an empty directory. You won’t need Blood.
+Download the [v0.1.0-alpha.2](https://github.com/magimetal/markula/releases/tag/v0.1.0-alpha.2) archive and its `.sha256` file to the same directory. You won’t need Blood.
 
-| Platform | Compatibility |
-|---|---|
-| Apple Silicon, macOS 15+ | Signed with Developer ID and notarized by Apple. First launch may need internet access. Local builds use ad hoc signing. |
-| Linux x86_64, glibc | Tested on Ubuntu 24.04 under x86_64 emulation only. No musl build. |
+| Platform | Downloads | Compatibility |
+|---|---|---|
+| Apple Silicon, macOS 15+ | [macOS archive](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.2/markula-0.1.0-alpha.2-macos-arm64.tar.gz) · [SHA-256](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.2/markula-0.1.0-alpha.2-macos-arm64.tar.gz.sha256) | Signed with Developer ID and notarized by Apple. First launch may need internet access. Local builds use ad hoc signing. |
+| Linux x86_64, glibc | [Linux archive](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.2/markula-0.1.0-alpha.2-linux-x86_64.tar.gz) · [SHA-256](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.2/markula-0.1.0-alpha.2-linux-x86_64.tar.gz.sha256) | Tested on Ubuntu 24.04 under x86_64 emulation only. No musl build. |
 
 Run this in the download directory to verify the checksum and install Markula. It also updates the symlink from a standard alpha.1 archive install.
 
@@ -106,12 +105,7 @@ Run this in the download directory to verify the checksum and install Markula. I
     'Linux x86_64') platform=linux-x86_64 ;;
     *) echo 'No archive for this platform' >&2; exit 1 ;;
   esac
-  set -- markula-*-"$platform".tar.gz
-  if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
-    echo 'Expected one Markula archive for this platform' >&2
-    exit 1
-  fi
-  name=${1%.tar.gz}
+  name=markula-0.1.0-alpha.2-$platform
   if command -v sha256sum >/dev/null; then
     sha256sum -c "$name.tar.gz.sha256"
   else
@@ -190,7 +184,7 @@ Don’t expose this CLI as a service for untrusted URLs.
 
 ## Benchmarks
 
-In the [alpha.2 comparison](https://github.com/magimetal/markula/blob/main/PRERELEASE.md#what-changed-on-32-saved-pages), peak memory fell from 18.89 to 15.58 MiB. Both versions produced identical Markdown and JSON on all 32 pages. The chart below shows the original alpha.1 run.
+In the [alpha.2 comparison](https://github.com/magimetal/markula/blob/v0.1.0-alpha.2/PRERELEASE.md#what-changed-on-32-saved-pages), peak memory fell from 18.89 to 15.58 MiB. Both versions produced identical Markdown and JSON on all 32 pages. The chart below shows the original alpha.1 run.
 
 <p align="center">
   <img src="assets/markula-benchmarks.webp" width="820" alt="Markula used less time and memory than Defuddle and kept 20 more text snippets. Full results follow.">
@@ -218,7 +212,7 @@ On an Apple M5 Pro (macOS 27.0.1), we ran each CLI once per page to warm up, the
 
 We checked three snippets and one formatting feature per page, plus selected phrases and links. The sample skews toward technical docs, so these scores don’t generalize to the web. [Independent review is pending](https://github.com/magimetal/markula/issues/3).
 
-[Alpha results](https://github.com/magimetal/markula/releases/tag/v0.1.0-alpha.1) · [Test cases](https://github.com/magimetal/markula/blob/main/bench/probes.tsv) · [Method and earlier results](https://github.com/magimetal/markula/blob/main/bench/README.md)
+[Alpha.1 results](https://github.com/magimetal/markula/releases/tag/v0.1.0-alpha.1) · [Test cases](https://github.com/magimetal/markula/blob/main/bench/probes.tsv) · [Method and earlier results](https://github.com/magimetal/markula/blob/main/bench/README.md)
 
 ## Optional network modes
 
