@@ -52,7 +52,7 @@ Run this from your [Blood 0.0.26](https://github.com/anomalyco/blood/releases/ta
 blood pkg add github:magimetal/markula --tag v0.1.0-alpha.2 --path packages/markula
 ```
 
-The [package guide](https://github.com/magimetal/markula/tree/main/packages/markula#install) includes a complete `package.blood` and a runnable example.
+Using **Blood 0.0.27**? Follow the [package guide for `main`](https://github.com/magimetal/markula/tree/main/packages/markula#install) to pin the development version. It includes a complete `package.blood` and a runnable example.
 
 ### Extract an article
 
@@ -304,7 +304,7 @@ python3 scripts/test-network.py --render
 python3 scripts/live.py
 ```
 
-[Blood’s `html` package](https://github.com/anomalyco/blood/tree/v0.0.27/pkg/html) decodes character references and escapes anchor IDs. Markula builds the document tree with a [UTF-8 parser adapted from Blood Browser](https://github.com/magimetal/markula/blob/main/vendor/blood-browser/VENDOR.md).
+[Blood’s `html` package](https://github.com/anomalyco/blood/tree/v0.0.27/pkg/html) decodes character references, checks link schemes and escapes anchor IDs. Markula builds the document tree with a [UTF-8 parser adapted from Blood Browser](https://github.com/magimetal/markula/blob/main/vendor/blood-browser/VENDOR.md).
 
 ## License
 

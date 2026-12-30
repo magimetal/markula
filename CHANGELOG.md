@@ -3,6 +3,7 @@
 ## 0.1.0-alpha.3 — unreleased
 
 - Build the CLI and library with Blood 0.0.27 and its matching `html` package.
+- Use Blood’s HTML package to check link schemes while keeping Markula’s protections against embedded credentials and double-decoded character references.
 
 ## 0.1.0-alpha.2 — Blood library
 

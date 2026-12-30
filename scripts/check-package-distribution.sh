@@ -49,16 +49,16 @@ cat > package.blood <<EOF
 Package {
     name: "demo"
     entry: "demo.main"
-    toolchain: "0.0.26"
+    toolchain: "0.0.27"
     deps: [
         Dep { name: "markula", source: .Git { url: "file://$scratch/source", rev: "$rev", path: "packages/markula" }, caps: [] }
         Dep { name: "html", source: .Blood, caps: [] }
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
     ]
     grants: [
-        Grant { via: ["http", "schedule"], caps: [.Clock] }
-        Grant { via: ["http", "tls"], caps: [.Fs] }
-        Grant { via: ["http", "tls.io"], caps: [.Fs, .Net] }
+        Grant { source: .Blood, via: ["http", "schedule"], caps: [.Clock] }
+        Grant { source: .Blood, via: ["http", "tls"], caps: [.Fs] }
+        Grant { source: .Blood, via: ["http", "tls.io"], caps: [.Fs, .Net] }
     ]
 }
 EOF

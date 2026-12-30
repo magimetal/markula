@@ -92,3 +92,19 @@ test "a semantic footnote is not a sidebar" {
 test "hard breaks survive indentation and adjacent inline markup" {
     assert rendered("<p>北口<br>  <em>午前</em></p>") == "北口\\\n*午前*\n"
 }
+
+test "keep web, mail, phone and relative link destinations" {
+    for url in ["HTTP://example.org/", "https://example.org/", "mailto:bat@example.org", "tel:+1234",
+                "//example.org/a", "/path:a", "?next=id:42", "#item:42"] {
+        assert destination(url) == url
+    }
+}
+
+test "reject unsafe schemes, credentials and a second round of entity decoding" {
+    for url in ["ftp://example.org", "JaVaScRiPt:x", "data:text/plain,x", "https://me:pass@example.org/",
+                "//me:pass@example.org/", "javascript&colon;x", "javascript&#58;x", "javascript&#x3a;x",
+                "https://example.org/a\nb", "a\\b", "<x>"] {
+        assert destination(url).is_empty()
+    }
+    assert rendered("<p><a href='javascript&amp;#58;x'>Label</a></p>") == "Label\n"
+}

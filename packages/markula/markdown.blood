@@ -156,26 +156,20 @@ priv fn visible(doc: bbdom.Document, root: bbdom.NodeId) -> str {
 
 priv fn destination(value: str) -> str {
     let href = value.trim_view()
+    if !html.is_safe_url(href) { return "" }
+    let before_delimiter = true
     for i in 0..href.len() {
         let c = href.byte(i)
         if c < 32 || c == 127 || c == '<' || c == '>' || c == '\\' { return "" }
-    }
-    if href.contains("@") && (href.starts_with("//") || href.contains("://")) && web_url("https://example.org/", href).is_none() { return "" }
-    // Only a colon before the first path/query/fragment delimiter starts a scheme.
-    for i in 0..href.len() {
-        let c = href.byte(i)
-        if c == '/' || c == '?' || c == '#' { break }
-        // Markdown also decodes character references. Don't let a second
-        // decoding pass create a scheme delimiter in a relative path.
-        if c == '&' && (href[i..href.len()].starts_with("&colon;") || href[i..href.len()].starts_with("&#")) { return "" }
-        if c == ':' {
-            let scheme = href[0..i].clone()
-            match scheme.ascii_lower_str() {
-                "http" | "https" | "mailto" | "tel" => break
-                _ => return ""
-            }
+        if c == ':' || c == '/' || c == '?' || c == '#' { before_delimiter = false }
+        // A Markdown renderer can decode references a second time and turn
+        // an otherwise relative link into a URL with a scheme.
+        if before_delimiter && c == '&' {
+            let rest = href[i..href.len()]
+            if rest.starts_with("&colon;") || rest.starts_with("&#") { return "" }
         }
     }
+    if href.contains("@") && (href.starts_with("//") || href.contains("://")) && web_url("https://example.org/", href).is_none() { return "" }
     href.clone()
 }
 
