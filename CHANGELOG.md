@@ -2,6 +2,7 @@
 
 ## 0.1.0-alpha.3 — unreleased
 
+- Run a local MCP server with `markula mcp`. Extract supplied HTML or fetch a public page. Add `--offline` to disable fetching.
 - Build the CLI and library with Blood 0.0.27 and its matching `html` package.
 - Use Blood’s HTML package to check link schemes while keeping Markula’s protections against embedded credentials and double-decoded character references.
 

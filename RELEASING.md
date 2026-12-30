@@ -19,13 +19,14 @@ blood check
 blood lint
 blood build --release --frozen -o ./markula
 ./scripts/test-cli.sh
+python3 scripts/test-mcp.py
 python3 scripts/test-network.py
 sh scripts/check-package-distribution.sh HEAD
 python3 scripts/release.py
 (cd build/dist && if command -v sha256sum >/dev/null; then sha256sum -c *.sha256; else shasum -a 256 -c *.sha256; fi)
 ```
 
-The distribution check tests the library from the committed revision in two standalone Blood projects, one offline and one with Blood’s HTML and HTTP packages. The packager takes the freshly built executable and an explicit file list. It fixes archive order, paths, modes, owner and timestamps, then extracts into a temporary directory and tests a symlink install, version, JSON and sibling adapter discovery. Repeat packaging and compare hashes on the same host. This checks repeatability for identical inputs on that host.
+The distribution check tests the library from the committed revision in two standalone Blood projects, one offline and one with Blood’s HTML and HTTP packages. The packager takes the freshly built executable and an explicit file list. It fixes archive order, paths, modes, owner and timestamps, then extracts into a temporary directory and tests a symlink install, version, JSON, offline MCP extraction and sibling adapter discovery. Repeat packaging and compare hashes on the same host. This checks repeatability for identical inputs on that host.
 
 4. Separately run `python3 scripts/test-network.py --render` with installed Chrome and Playwright, `python3 scripts/live.py` with OpenSSL, and the [benchmark checks](bench/README.md) against the existing development snapshots only. Do not open the eight holdouts or count automated checks as human review.
 5. For macOS, use the signing workflow below. Collect only the two final archives and their individual checksums in a clean `build/dist/`, then run `(cd build/dist && cat *.tar.gz.sha256 > SHA256SUMS && shasum -a 256 -c SHA256SUMS)`. Check both installations outside the checkout. Signing adds a secure timestamp, so a fresh signing run changes the macOS checksum. Never reuse the local build's hash.

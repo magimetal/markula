@@ -6,6 +6,7 @@ from pathlib import Path
 import platform
 import re
 import subprocess
+import sys
 import tarfile
 from tempfile import TemporaryDirectory
 
@@ -39,6 +40,8 @@ def smoke(directory):
     note = json.loads(run('--json', f'{name}/fixtures/post.html'))
     if note['markdown'] != (directory / name / 'fixtures/post.md').read_text():
         raise SystemExit('Installed Markdown mismatch')
+    test = Path(__file__).resolve().with_name('test-mcp.py')
+    subprocess.run([sys.executable, test, '--smoke', '--bin', exe], cwd=directory, check=True, timeout=40)
     # Invalid count is checked by the sibling adapter before any network I/O.
     if b'--max-pages must be' not in run('crawl', 'https://example.org', '--max-pages', '0', status=2):
         raise SystemExit('Installed adapter not found')

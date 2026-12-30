@@ -50,6 +50,13 @@ grep -q 'UTF-8' "$tmp/err"
 run 1 - < "$tmp/invalid.html"
 grep -q 'UTF-8' "$tmp/err"
 
+run 0 mcp --help
+grep -q -- '--offline' "$tmp/out"
+run 2 --json mcp </dev/null
+run 2 mcp --json </dev/null
+run 2 mcp --offline --offline </dev/null
+run 2 mcp fixtures/post.html </dev/null
+
 run 2 crawl
 grep -qi 'usage' "$tmp/err"
 run 2 crawl https://example.org --max-pages 0

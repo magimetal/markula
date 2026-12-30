@@ -3,12 +3,12 @@
 </p>
 <p align="center"><strong>A Markdown vampire written in <a href="https://github.com/anomalyco/blood">Blood</a>.</strong></p>
 
-Markula turns web pages into Markdown and article metadata. Use it as a **Blood library** or a **command-line tool**. Both skip menus and sidebars while keeping headings, links, lists, code, quotes, tables and footnotes.
+Markula turns web pages into Markdown and article metadata. It skips menus and sidebars while keeping headings, links, lists, code, quotes, tables and footnotes.
 
-| [Blood library](#blood-library) | [Command line](#command-line) |
-| --- | --- |
-| Call `markula.extract` on HTML in memory. No file or network permissions needed. | Read a file, pipe in HTML or fetch a URL. Get Markdown or JSON. |
-| [Add to a Blood project](#add-it-to-your-project) · [Runnable example](https://github.com/magimetal/markula/tree/main/packages/markula#example) | [Install the CLI](#install) · [Usage](#one-page-at-a-time) · [JSON](#json-for-scripts) |
+| [Blood library](#blood-library) | [Command line](#command-line) | [MCP server](#mcp-server) |
+| --- | --- | --- |
+| Call `markula.extract` on HTML in memory. No file or network permissions needed. | Read a file, pipe in HTML or fetch a URL. Get Markdown or JSON. | Give an agent two tools to read HTML and public pages. Run offline for HTML only. |
+| [Add to a Blood project](#add-it-to-your-project) · [Example](https://github.com/magimetal/markula/tree/main/packages/markula#example) | [Install](#install) · [Usage](#one-page-at-a-time) · [JSON](#json-for-scripts) | [Connect a client](#mcp-server) · [Tools](#mcp-tools) |
 
 [Benchmarks](#benchmarks) · [Rendering and crawling](#optional-network-modes) · [Agent skill](#agent-skill)
 
@@ -182,6 +182,39 @@ Don’t expose this CLI as a service for untrusted URLs.
 | `published` | `article:published_time`, then a generic date. Markula keeps the original format. |
 | `url` | HTTP(S) canonical URL, then the final URL or `--base`. Never a local path. |
 
+## MCP server
+
+`markula mcp` runs a local [Model Context Protocol](https://modelcontextprotocol.io/) server over stdin and stdout. It’s built into the Blood executable. [Build from source](#from-source) for now. The alpha.2 download predates MCP support.
+
+With `markula` on your PATH, connect it to Codex in one command.
+
+```sh
+codex mcp add markula -- markula mcp
+```
+
+For clients that use `mcpServers`, add this to the client configuration. Use the full path to the executable if the client can’t find it.
+
+```json
+{
+  "mcpServers": {
+    "markula": { "command": "markula", "args": ["mcp"] }
+  }
+}
+```
+
+**Offline mode** runs as `markula mcp --offline`. Set `"args": ["mcp", "--offline"]` to remove the fetch tool entirely.
+
+### MCP tools
+
+| Tool | Example arguments |
+| --- | --- |
+| `markula_extract` | `{"html":"<p>Bring the <a href='/map'>map</a>.</p>","base_url":"https://example.org/"}` |
+| `markula_fetch` | `{"url":"https://go.dev/blog/go1.22"}` |
+
+Extraction stays offline. The optional `base_url` resolves links. Fetching uses `curl` and the [same URL rules and timeouts as the CLI](#fetching-a-url). Neither tool can read local files, send credentials, run JavaScript or crawl.
+
+Both return Markdown as text and the [five JSON fields](#json-for-scripts) in `structuredContent`. Treat page text as untrusted input. Markula limits HTML and the encoded note to 5 MiB each, URL arguments to 8 KiB and each incoming message to 16 MiB.
+
 ## Benchmarks
 
 In the [alpha.2 comparison](https://github.com/magimetal/markula/blob/v0.1.0-alpha.2/PRERELEASE.md#what-changed-on-32-saved-pages), peak memory fell from 18.89 to 15.58 MiB. Both versions produced identical Markdown and JSON on all 32 pages. The chart below shows the original alpha.1 run.
@@ -292,6 +325,7 @@ blood check
 blood lint
 blood build -o ./markula
 ./scripts/test-cli.sh
+python3 scripts/test-mcp.py
 python3 scripts/test-network.py
 
 # Test the committed library in two standalone Blood projects
