@@ -3,7 +3,7 @@
 Use the same clean source revision and committed `package.lock` on both build hosts. Wait for approval before publishing. Both archives must include the MIT `LICENSE`, third-party notices and `skills/markula/SKILL.md`.
 
 1. Match the version in `package.blood`, `packages/markula/package.blood`, `main.blood` and `markula_net.py` (no leading v). Update the changelog, README and [prerelease draft](PRERELEASE.md).
-2. Use [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), Clang 16+, Python 3.12+, Git and curl. Verify the compiler archive against the release checksums. Build on macOS arm64 (deployment target 15) and Ubuntu 24.04 x86_64 with Clang 18. The [Linux compiler](https://github.com/anomalyco/blood/blob/v0.0.26/README.md#get-started) needs glibc 2.27+ and a CPU at least as recent as Intel Haswell or AMD Zen. Use `BLOOD_CPU=generic` for the Linux executable.
+2. Use [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27), Clang 16+, Python 3.12+, Git and curl. Verify the compiler archive against the release checksums. Build on macOS arm64 (deployment target 15) and Ubuntu 24.04 x86_64 with Clang 18. The [Linux compiler](https://github.com/anomalyco/blood/blob/v0.0.27/README.md#get-started) needs glibc 2.27+ and a CPU at least as recent as Intel Haswell or AMD Zen. Use `BLOOD_CPU=generic` for the Linux executable.
 3. For Linux or local checks, run the commands below. A local macOS build is **ad-hoc only**. Never distribute it in place of the signed Azure artifact.
 
 ```sh

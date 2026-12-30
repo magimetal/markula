@@ -18,7 +18,7 @@ from urllib.parse import quote, urljoin, urlsplit, urlunsplit
 from xml.etree import ElementTree
 
 MAX = 5 * 1024**2
-VERSION = '0.1.0-alpha.2'
+VERSION = '0.1.0-alpha.3'
 UA = f'Markula/{VERSION} (+https://github.com/magimetal/markula)'
 
 

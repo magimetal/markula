@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.3 — unreleased
+
+- Build the CLI and library with Blood 0.0.27 and its matching `html` package.
+
 ## 0.1.0-alpha.2 — Blood library
 
 - Use [Markula as a Blood library](https://github.com/magimetal/markula/tree/v0.1.0-alpha.2/packages/markula). Call `markula.extract(html, base_url)` for Markdown and metadata without file or network access.

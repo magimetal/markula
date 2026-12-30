@@ -2,7 +2,7 @@
 
 `bbdom` is Markula’s internal UTF-8 parser. It combines parts of `pkg/base`, `pkg/dom` and `pkg/html` from [Blood Browser at b19ecb0](https://github.com/context-dot-dev/blood-browser/tree/b19ecb0e0e1c3501ef0f910569a9e6e826faf8fb/pkg) under its [MIT license](LICENSE).
 
-[Blood 0.0.26’s `html` package](https://github.com/anomalyco/blood/tree/v0.0.26/pkg/html) handles character references but has no tree builder. Blood Browser’s parser also uses the name `html`, which conflicts with the package Blood’s HTTP client uses. The separate `bbdom` namespace lets applications import both Markula and HTTP.
+[Blood 0.0.27’s `html` package](https://github.com/anomalyco/blood/tree/v0.0.27/pkg/html) handles character references but has no tree builder. Blood Browser’s parser also uses the name `html`, which conflicts with the package Blood’s HTTP client uses. The separate `bbdom` namespace lets applications import both Markula and HTTP.
 
 ## Local changes
 
