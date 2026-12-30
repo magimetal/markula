@@ -1,7 +1,7 @@
 namespace markula.cli
 
 priv const VERSION: str = "0.1.0-alpha.3"
-priv const USAGE: str = "Usage: markula [--json] FILE|-|URL\n       markula [--json] --base URL FILE|-\n       markula [--json] --render URL [--timeout SECONDS]\n       markula [--json] --bearer URL  (HTTPS; read token from stdin)\n       markula crawl URL [--depth N] [--max-pages N] [--timeout SECONDS]\n                     [--max-bytes N] [--sitemap] [--output DIR | --json]\n       markula --help | --version\nRendering and crawling are experimental.\nRead UTF-8 HTML from a file, stdin (-) or one HTTP(S) URL (requires curl).\nWrite Markdown to stdout. --json includes markdown, title, author, published and url."
+priv const USAGE: str = "Usage: markula [--json] FILE|-|URL\n       markula [--json] --base URL FILE|-\n       markula [--json] --render URL [--timeout SECONDS]\n       markula [--json] --bearer URL  (HTTPS; read token from stdin)\n       markula crawl URL [--depth N] [--max-pages N] [--timeout SECONDS]\n                     [--max-bytes N] [--sitemap] [--output DIR | --json]\n       markula mcp [--offline]\n       markula --help | --version\nRendering and crawling are experimental.\nRead UTF-8 HTML from a file, stdin (-) or one HTTP(S) URL (requires curl).\nWrite Markdown to stdout. --json includes markdown, title, author, published and url."
 
 priv fn load(path: str, page: str) -> markula.Note needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, std.sys.Clock, std.sys.Env, std.sys.Dns } fails { markula.Problem } {
     if path.contains("://") { return fetch(path)? }
@@ -22,6 +22,18 @@ priv fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Proces
     }
     let json = args.len() > 0 && args[0] == "--json"
     let index: u64 = if json { 1 } else { 0 }
+    if args.len() > index && args[index] == "mcp" {
+        if !json && args.len() == 2 && args[1] == "--help" {
+            std.sys.Stdio.write_out("$MCP_USAGE\n")?
+            return 0
+        }
+        let offline = args.len() == 2 && args[1] == "--offline"
+        if json || (args.len() != 1 && !offline) {
+            std.sys.Stdio.eprintln(MCP_USAGE)
+            return 2
+        }
+        return serve_mcp(offline)
+    }
     if args.len() > index && (args[index] == "crawl" || args[index] == "--render" || args[index] == "--bearer") {
         let exe = std.sys.Process.self_path()?
         let dir = std.path.parent(exe) ?? ""

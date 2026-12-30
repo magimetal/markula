@@ -1,0 +1,19 @@
+namespace markula.cli
+
+test "offline catalog rejects a fetch call before dispatch" {
+    let s = mcp_session(true)?
+    let _ = mcp.testing.ready_session(mut s)
+    let (event, replies) = mcp.testing.feed_one(mut s,
+        r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"markula_fetch","arguments":{"url":"https://example.org/"}}}"#)
+    assert event is .None
+    assert replies.len() == 1
+    assert s.in_flight_len() == 0
+}
+
+test "a stateless MCP client can use extraction without initializing" {
+    let s = mcp_session(true)?
+    let (event, replies) = mcp.testing.feed_one(mut s,
+        r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}},"name":"markula_extract","arguments":{"html":"<p>Midnight</p>"}}}"#)
+    assert replies.is_empty()
+    assert event is .Some(.CallTool(call)) && call.name == "markula_extract"
+}

@@ -1,7 +1,12 @@
-/// Markula's CLI handles files, streams and HTTP requests.
+/// Markula's CLI handles files, streams, HTTP requests and MCP.
 Package {
     name: "markula.cli"
     entry: "markula.cli.main"
     version: "0.1.0-alpha.3"
-    deps: [Dep { name: "markula", caps: [] }]
+    deps: [
+        Dep { name: "markula", caps: [] }
+        Dep { name: "mcp", source: .Blood, caps: [] }
+        Dep { name: "mcp.stdio", source: .Blood, caps: [.Stdio] }
+    ]
+    test_deps: [Dep { name: "mcp.testing", source: .Blood, caps: [] }]
 }
