@@ -46,13 +46,13 @@ The [`markula` package](https://github.com/magimetal/markula/tree/main/packages/
 
 ### Add it to your project
 
-Run this from your [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26) project directory. It adds Markula v0.1.0-alpha.2 and writes the lockfile.
+Run this in your [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27) project to install Markula v0.1.0-alpha.2. The same command works with Blood 0.0.26.
 
 ```sh
 blood pkg add github:magimetal/markula --tag v0.1.0-alpha.2 --path packages/markula
 ```
 
-Using **Blood 0.0.27**? Follow the [package guide for `main`](https://github.com/magimetal/markula/tree/main/packages/markula#install) to pin the development version. It includes a complete `package.blood` and a runnable example.
+For the development version, use Blood 0.0.27 and pin a commit from `main`. The [package guide](https://github.com/magimetal/markula/tree/main/packages/markula#install) includes a complete `package.blood` and a runnable example.
 
 ### Extract an article
 
