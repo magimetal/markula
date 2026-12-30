@@ -4,7 +4,15 @@ Turn UTF-8 HTML into a Markdown note and page metadata. The library runs entirel
 
 ## Install
 
-Use Blood 0.0.27 for `main`. The [alpha.2 release](https://github.com/magimetal/markula/releases/tag/v0.1.0-alpha.2) works with Blood 0.0.26 and 0.0.27.
+Add [alpha.3](https://github.com/magimetal/markula/releases/tag/v0.1.0-alpha.3) to a Blood 0.0.27 project. The package has no MCP dependencies.
+
+```sh
+blood pkg add github:magimetal/markula --tag v0.1.0-alpha.3 --path packages/markula
+```
+
+If you’re on Blood 0.0.26, use [alpha.2](https://github.com/magimetal/markula/releases/tag/v0.1.0-alpha.2).
+
+### Pin a commit
 
 Save this as `package.blood` in an empty directory, or copy the `Dep` into an existing package. Replace `FULL_COMMIT_SHA` with the full SHA of a [Markula commit](https://github.com/magimetal/markula/commits/main/packages/markula) that contains this package, then run `blood pkg lock`.
 

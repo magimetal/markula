@@ -1,32 +1,30 @@
-# Markula v0.1.0-alpha.2
+# Markula v0.1.0-alpha.3
 
-**Markula is now a Blood library as well as a CLI.** Extract Markdown, title, author, publication date and canonical URL from HTML in memory. The library needs no file or network access.
+**Markula now speaks MCP.** Give your agent a web page and get back Markdown, a title, author, publication date and URL. The native server runs over stdio in the same executable as the CLI.
 
-## Add Markula to a Blood project
+## Connect an agent
 
-Run this in your Blood 0.0.26 project directory.
+Once Markula is on your PATH, add it to Codex with one command.
 
 ```sh
-blood pkg add github:magimetal/markula --tag v0.1.0-alpha.2 --path packages/markula
+codex mcp add markula -- markula mcp
 ```
 
-```blood
-let page = "<article><h1>Midnight ferry</h1><p>Bring the <a href='/map'>map</a>.</p></article>"
-let note = markula.extract(page, "https://example.org/notes/")?
-```
+- `markula_extract` reads HTML you supply. Include `base_url` to resolve relative links offline.
+- `markula_fetch` reads one public HTTP(S) page using curl and the CLI’s redirect, time and size limits.
 
-Read the article from `note.markdown`. Omit the URL to keep links relative. See the [runnable example](https://github.com/magimetal/markula/tree/v0.1.0-alpha.2/packages/markula#example).
+For offline use, start the server with `markula mcp --offline`. Only the extraction tool is available. Both tools return Markdown and the same structured fields as `--json`.
 
-The CLI uses the same library. Its flags and JSON fields are unchanged. Blood’s `html` package now handles character references and anchor IDs, so you can use Markula alongside Blood’s `http` client.
+[Client configuration and example calls](https://github.com/magimetal/markula/tree/v0.1.0-alpha.3#mcp-server)
 
-## Install the CLI
+## Install or upgrade
 
-Download your platform’s archive and matching `.sha256` file from the release assets. The CLI runs without Blood.
+Download the archive for your platform and its matching `.sha256` file. You don’t need Blood to run the CLI or server.
 
-- **macOS arm64** requires Apple Silicon and macOS 15 or later. Teragon Technologies LLC signs the executable with Developer ID. Apple notarization checks may need internet access on first launch.
+- **macOS arm64** requires Apple Silicon and macOS 15 or later. Teragon Technologies LLC signs the executable with Developer ID. Apple’s notarization check may need internet access on first launch.
 - **Linux x86_64** requires glibc. We tested on Ubuntu 24.04 under x86_64 emulation.
 
-In the download directory, verify the archive before extracting it.
+Run this in the download directory. It verifies the checksum and upgrades the standard alpha.1 or alpha.2 symlink.
 
 ```sh
 (
@@ -36,36 +34,36 @@ In the download directory, verify the archive before extracting it.
     'Linux x86_64') platform=linux-x86_64 ;;
     *) echo 'No archive for this platform' >&2; exit 1 ;;
   esac
-  name=markula-0.1.0-alpha.2-$platform
+  name=markula-0.1.0-alpha.3-$platform
   if command -v sha256sum >/dev/null; then
     sha256sum -c "$name.tar.gz.sha256"
   else
     shasum -a 256 -c "$name.tar.gz.sha256"
   fi
-  mkdir -p "$HOME/.local/lib" "$HOME/.local/bin"
+  mkdir -p "$HOME/.local/bin" "$HOME/.local/lib"
   tar -xzf "$name.tar.gz" -C "$HOME/.local/lib"
   bin="$HOME/.local/bin/markula"
-  if [ "$(readlink "$bin" 2>/dev/null || true)" = "$HOME/.local/lib/markula-0.1.0-alpha.1-$platform/markula" ]; then
-    ln -sfn "$HOME/.local/lib/$name/markula" "$bin"
-  else
-    ln -s "$HOME/.local/lib/$name/markula" "$bin"
-  fi
-  "$HOME/.local/bin/markula" --version
+  case "$(readlink "$bin" 2>/dev/null || true)" in
+    "$HOME/.local/lib/markula-0.1.0-alpha."[123]"-$platform/markula")
+      ln -sfn "$HOME/.local/lib/$name/markula" "$bin" ;;
+    *) ln -s "$HOME/.local/lib/$name/markula" "$bin" ;;
+  esac
+  "$bin" --version
 )
 ```
 
-This also upgrades the symlink from the standard alpha.1 archive install. Keep `markula_net.py` beside the executable. Fetching a URL requires curl. [Rendering and crawling](https://github.com/magimetal/markula/tree/v0.1.0-alpha.2#optional-network-modes) remain experimental.
+Add `$HOME/.local/bin` to your PATH if needed. Keep `markula_net.py` beside the executable for the optional CLI network modes.
 
-## What changed on 32 saved pages
+## Use the Blood library
 
-Alpha.2 and alpha.1 produced byte-identical Markdown and JSON on all 32 pages. Peak memory fell about 18%. Median runtime rose by about 0.1 ms.
+```sh
+blood pkg add github:magimetal/markula --tag v0.1.0-alpha.3 --path packages/markula
+```
 
-| Static CLI | Median time per page | Peak RSS |
-| --- | ---: | ---: |
-| Markula alpha.2 | 3.505 ms | 15.58 MiB |
-| Markula alpha.1 | 3.41 ms | 18.89 MiB |
-| Defuddle 0.19.4 | 171.48 ms | 305.59 MiB |
+This release uses Blood 0.0.27 and its HTML package for link scheme checks. [The library](https://github.com/magimetal/markula/tree/v0.1.0-alpha.3/packages/markula) still needs no file or network access. MCP dependencies stay in the CLI.
 
-We tested a local release build on an Apple M5 Pro running macOS 27.0.1. After one warmup we timed ten fresh processes per tool per page. Times include startup and exclude networking and rendering. We report the median of the page medians and the highest peak RSS.
+## Verification
 
-Both Markula versions kept 94 of 96 text snippets. The [development sample](https://github.com/magimetal/markula/tree/v0.1.0-alpha.2/bench) skews toward technical pages. Independent review is still pending.
+The CLI matched alpha.2 on all 32 saved development pages in Markdown, JSON and JSON with a base URL. The MCP server returned the same Markdown and metadata as the CLI in 160 consecutive calls across those pages.
+
+[Full changelog](https://github.com/magimetal/markula/compare/v0.1.0-alpha.2...v0.1.0-alpha.3)

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0-alpha.3 — unreleased
+## 0.1.0-alpha.3 — Native MCP server
 
 - Run a local MCP server with `markula mcp`. Extract supplied HTML or fetch a public page. Add `--offline` to disable fetching.
 - Build the CLI and library with Blood 0.0.27 and its matching `html` package.

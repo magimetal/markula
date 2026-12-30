@@ -46,13 +46,13 @@ The [`markula` package](https://github.com/magimetal/markula/tree/main/packages/
 
 ### Add it to your project
 
-Run this in your [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27) project to install Markula v0.1.0-alpha.2. The same command works with Blood 0.0.26.
+Run this in your [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27) project. The library runs in memory and doesn’t pull in the MCP server.
 
 ```sh
-blood pkg add github:magimetal/markula --tag v0.1.0-alpha.2 --path packages/markula
+blood pkg add github:magimetal/markula --tag v0.1.0-alpha.3 --path packages/markula
 ```
 
-For the development version, use Blood 0.0.27 and pin a commit from `main`. The [package guide](https://github.com/magimetal/markula/tree/main/packages/markula#install) includes a complete `package.blood` and a runnable example.
+To follow development, pin a commit from `main`. The [package guide](https://github.com/magimetal/markula/tree/main/packages/markula#install) includes a complete `package.blood` and a runnable example.
 
 ### Extract an article
 
@@ -88,14 +88,14 @@ The symlink points into this checkout. Skip the last two lines to use `./markula
 
 #### From a prerelease archive
 
-Download the [v0.1.0-alpha.2](https://github.com/magimetal/markula/releases/tag/v0.1.0-alpha.2) archive and its `.sha256` file to the same directory. You won’t need Blood.
+Download the [v0.1.0-alpha.3](https://github.com/magimetal/markula/releases/tag/v0.1.0-alpha.3) archive and its `.sha256` file to the same directory. You won’t need Blood.
 
 | Platform | Downloads | Compatibility |
 |---|---|---|
-| Apple Silicon, macOS 15+ | [macOS archive](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.2/markula-0.1.0-alpha.2-macos-arm64.tar.gz) · [SHA-256](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.2/markula-0.1.0-alpha.2-macos-arm64.tar.gz.sha256) | Signed with Developer ID and notarized by Apple. First launch may need internet access. Local builds use ad hoc signing. |
-| Linux x86_64, glibc | [Linux archive](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.2/markula-0.1.0-alpha.2-linux-x86_64.tar.gz) · [SHA-256](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.2/markula-0.1.0-alpha.2-linux-x86_64.tar.gz.sha256) | Tested on Ubuntu 24.04 under x86_64 emulation only. No musl build. |
+| Apple Silicon, macOS 15+ | [macOS archive](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.3/markula-0.1.0-alpha.3-macos-arm64.tar.gz) · [SHA-256](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.3/markula-0.1.0-alpha.3-macos-arm64.tar.gz.sha256) | Signed with Developer ID and notarized by Apple. First launch may need internet access. Local builds use ad hoc signing. |
+| Linux x86_64, glibc | [Linux archive](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.3/markula-0.1.0-alpha.3-linux-x86_64.tar.gz) · [SHA-256](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.3/markula-0.1.0-alpha.3-linux-x86_64.tar.gz.sha256) | Tested on Ubuntu 24.04 under x86_64 emulation only. No musl build. |
 
-Run this in the download directory to verify the checksum and install Markula. It also updates the symlink from a standard alpha.1 archive install.
+Run this in the download directory to verify the checksum and install Markula. It also updates the symlink from a standard alpha.1 or alpha.2 archive install.
 
 ```sh
 (
@@ -105,7 +105,7 @@ Run this in the download directory to verify the checksum and install Markula. I
     'Linux x86_64') platform=linux-x86_64 ;;
     *) echo 'No archive for this platform' >&2; exit 1 ;;
   esac
-  name=markula-0.1.0-alpha.2-$platform
+  name=markula-0.1.0-alpha.3-$platform
   if command -v sha256sum >/dev/null; then
     sha256sum -c "$name.tar.gz.sha256"
   else
@@ -114,11 +114,11 @@ Run this in the download directory to verify the checksum and install Markula. I
   mkdir -p "$HOME/.local/bin" "$HOME/.local/lib"
   tar -xzf "$name.tar.gz" -C "$HOME/.local/lib"
   bin="$HOME/.local/bin/markula"
-  if [ "$(readlink "$bin" 2>/dev/null || true)" = "$HOME/.local/lib/markula-0.1.0-alpha.1-$platform/markula" ]; then
-    ln -sfn "$HOME/.local/lib/$name/markula" "$bin"
-  else
-    ln -s "$HOME/.local/lib/$name/markula" "$bin"
-  fi
+  case "$(readlink "$bin" 2>/dev/null || true)" in
+    "$HOME/.local/lib/markula-0.1.0-alpha."[123]"-$platform/markula")
+      ln -sfn "$HOME/.local/lib/$name/markula" "$bin" ;;
+    *) ln -s "$HOME/.local/lib/$name/markula" "$bin" ;;
+  esac
 )
 ```
 
@@ -184,7 +184,7 @@ Don’t expose this CLI as a service for untrusted URLs.
 
 ## MCP server
 
-`markula mcp` runs a local [Model Context Protocol](https://modelcontextprotocol.io/) server over stdin and stdout. It’s built into the Blood executable. [Build from source](#from-source) for now. The alpha.2 download predates MCP support.
+`markula mcp` runs a local [Model Context Protocol](https://modelcontextprotocol.io/) server over stdin and stdout. It’s built into the Blood executable. [Install the CLI](#install) from v0.1.0-alpha.3 or later.
 
 With `markula` on your PATH, connect it to Codex in one command.
 
