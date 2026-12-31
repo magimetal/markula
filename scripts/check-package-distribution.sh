@@ -49,7 +49,7 @@ cat > package.blood <<EOF
 Package {
     name: "demo"
     entry: "demo.main"
-    toolchain: "0.0.27"
+    toolchain: "0.0.29"
     deps: [
         Dep { name: "markula", source: .Git { url: "file://$scratch/source", rev: "$rev", path: "packages/markula" }, caps: [] }
         Dep { name: "html", source: .Blood, caps: [] }
