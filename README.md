@@ -10,7 +10,7 @@ Markula turns web pages into Markdown and article metadata. It skips menus and s
 | Call `markula.extract` on HTML in memory. No file or network permissions needed. | Read a file, pipe in HTML or fetch a URL. Get Markdown or JSON. | Give an agent two tools to read HTML and public pages. Run offline for HTML only. |
 | [Add to a Blood project](#add-it-to-your-project) · [Example](https://github.com/magimetal/markula/tree/main/packages/markula#example) | [Install](#install) · [Usage](#one-page-at-a-time) · [JSON](#json-for-scripts) | [Connect a client](#mcp-server) · [Tools](#mcp-tools) |
 
-[Benchmarks](#benchmarks) · [Rendering and crawling](#optional-network-modes) · [Agent skill](#agent-skill)
+[Benchmarks](#benchmarks) · [Rendering and crawling](#optional-network-modes) · [Agent skill](#agent-skill) · [Security policy](https://github.com/magimetal/markula/blob/main/SECURITY.md)
 
 ## First bite
 
@@ -301,6 +301,16 @@ Rendering runs the site’s code. Use it only on pages you trust.
 If an HTTPS endpoint accepts bearer tokens and returns HTML, pipe a short-lived, read-only token from a secret manager into `markula --bearer https://example.org/private/note`. The token goes only to that origin, never to `robots.txt`, the crawler or a browser.
 
 Keep credentials out of arguments, URLs, saved pages and reports. Treat the note as private.
+
+## Programs Markula starts
+
+Markula starts child processes with your user account’s access. Use a trusted `PATH` and keep your Markula installation directory under your control.
+
+- `curl`: `markula URL` and the MCP tool `markula_fetch` use it to [fetch a static page](#fetching-a-url).
+- `python3` and `markula`: `markula crawl`, `markula --render` and `markula --bearer` start `python3` with [the network helper](#optional-network-modes), `markula_net.py`. The helper runs the same `markula` executable to convert HTML from stdin.
+- Playwright’s Node.js driver and Chrome or Chromium: Only [`markula --render`](#render-javascript-experimental) starts these through the network helper.
+
+To avoid all child processes, use the [Blood library](#blood-library), [pass a file or HTML on stdin](#one-page-at-a-time), or run [`markula mcp --offline`](#mcp-server). The `markula_extract` tool starts no child processes in either MCP mode.
 
 ## Known limits
 
