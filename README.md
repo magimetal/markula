@@ -10,7 +10,7 @@ Markula turns web pages into Markdown and article metadata. It skips menus and s
 | Call `markula.extract` on HTML in memory. No file or network permissions needed. | Read a file, pipe in HTML or fetch a URL. Get Markdown or JSON. | Give an agent two tools to read HTML and public pages. Run offline for HTML only. |
 | [Add to a Blood project](#add-it-to-your-project) · [Example](https://github.com/magimetal/markula/tree/main/packages/markula#example) | [Install](#install) · [Usage](#one-page-at-a-time) · [JSON](#json-for-scripts) | [Connect a client](#mcp-server) · [Tools](#mcp-tools) |
 
-[Benchmarks](#benchmarks) · [Rendering and crawling](#optional-network-modes) · [Agent skill](#agent-skill) · [Security policy](SECURITY.md)
+[Benchmarks](#benchmarks) · [Rendering and crawling](#optional-network-modes) · [Agent skill](#agent-skill) · [Security policy](https://github.com/magimetal/markula/blob/main/SECURITY.md)
 
 ## First bite
 
