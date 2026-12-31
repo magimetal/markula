@@ -46,13 +46,13 @@ The [`markula` package](https://github.com/magimetal/markula/tree/main/packages/
 
 ### Add it to your project
 
-Run this in your [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27) project. The library runs in memory and doesn’t pull in the MCP server.
+The library runs in memory and doesn’t pull in the MCP server. For [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27), install the published alpha.3:
 
 ```sh
 blood pkg add github:magimetal/markula --tag v0.1.0-alpha.3 --path packages/markula
 ```
 
-To follow development, pin a commit from `main`. The [package guide](https://github.com/magimetal/markula/tree/main/packages/markula#install) includes a complete `package.blood` and a runnable example.
+For Blood 0.0.29, pin a commit from `main` that uses that toolchain. The [package guide](https://github.com/magimetal/markula/tree/main/packages/markula#install) includes a complete `package.blood` and a runnable example.
 
 ### Extract an article
 
@@ -73,7 +73,7 @@ You can read static pages without Python, Node.js or a browser. Fetching URLs re
 
 #### From source
 
-Install [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27), Clang 16+ and Git. If you’ve already cloned Markula, skip the first two lines.
+Install [Blood 0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29), Clang 16+ and Git. If you’ve already cloned Markula, skip the first two lines.
 
 ```sh
 git clone https://github.com/magimetal/markula.git
@@ -348,7 +348,7 @@ python3 scripts/test-network.py --render
 python3 scripts/live.py
 ```
 
-[Blood’s `html` package](https://github.com/anomalyco/blood/tree/v0.0.27/pkg/html) decodes character references, checks link schemes and escapes anchor IDs. Markula builds the document tree with a [UTF-8 parser adapted from Blood Browser](https://github.com/magimetal/markula/blob/main/vendor/blood-browser/VENDOR.md).
+[Blood’s `html` package](https://github.com/anomalyco/blood/tree/v0.0.29/pkg/html) decodes character references, checks link schemes and escapes anchor IDs. Markula builds the document tree with a [UTF-8 parser adapted from Blood Browser](https://github.com/magimetal/markula/blob/main/vendor/blood-browser/VENDOR.md).
 
 ## License
 
