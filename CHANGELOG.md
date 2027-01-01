@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.4 — Blood 0.0.30
 
-- Build the CLI and library with Blood 0.0.30 and its matching first-party packages.
+- Build the CLI and library with Blood 0.0.30 and its matching first-party packages. The CLI, MCP tools and library API are unchanged.
+- Document the Clang requirements, how to rebuild the local Blood store, and how to report a security issue.
 
 ## 0.1.0-alpha.3 — Native MCP server
 
