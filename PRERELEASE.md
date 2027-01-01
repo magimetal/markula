@@ -2,7 +2,7 @@
 
 This prerelease moves the CLI and library to Blood 0.0.30 and its matching first-party packages. The CLI flags, Markdown and JSON output formats, MCP tools and library API are unchanged.
 
-The [source build instructions](https://github.com/magimetal/markula/tree/v0.1.0-alpha.4#from-source) explain the Clang requirements and how to rebuild the local Blood store. The [security policy](https://github.com/magimetal/markula/blob/v0.1.0-alpha.4/SECURITY.md) describes the CLI’s subprocesses and how to report a security issue.
+The [source build instructions](https://github.com/magimetal/markula/tree/v0.1.0-alpha.4#from-source) explain the Clang requirements. If you upgrade a source checkout, [rebuild the local Blood store](https://github.com/magimetal/markula/tree/v0.1.0-alpha.4#verify-the-install). The README lists the [programs Markula starts](https://github.com/magimetal/markula/tree/v0.1.0-alpha.4#programs-markula-starts). The [security policy](https://github.com/magimetal/markula/blob/v0.1.0-alpha.4/SECURITY.md) explains how to report a security issue.
 
 ## Install or upgrade
 
