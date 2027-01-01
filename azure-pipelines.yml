@@ -36,6 +36,8 @@ jobs:
       - bash: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$BUILD_SOURCEVERSION"
+          export BLOOD_CC="${BLOOD_CC:-$(xcrun --find clang)}"
+          "$BLOOD_CC" --version
           python3 -c 'import sys; sys.version_info >= (3, 12) or sys.exit("Python 3.12+ required for packaging")'
           blood pkg fetch
           blood test --release --guard

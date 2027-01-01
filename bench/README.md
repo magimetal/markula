@@ -4,7 +4,7 @@ This is a comparison of two **CLI commands**, not their libraries or general web
 
 ## Reproduce
 
-From the repository root, use Blood 0.0.29, Python 3.11+ and the **Defuddle 0.19.4** CLI. To include the baseline, build commit 3558d30 with its pinned toolchain in a separate checkout and copy its release binary to `build/baseline`. It is detected automatically.
+From the repository root, use Blood 0.0.30, Python 3.11+ and the **Defuddle 0.19.4** CLI. To include the baseline, build commit 3558d30 in a separate checkout with `BLOOD_TOOLCHAIN` set to its pinned version and copy its release binary to `build/baseline`. It is detected automatically.
 
 ```sh
 blood pkg fetch

@@ -2,13 +2,13 @@
 
 These terms apply to the dependencies below.
 
-## Blood 0.0.29
+## Blood 0.0.30
 
-Markula links Blood's standard library, runtime and [HTML package](https://github.com/anomalyco/blood/tree/v0.0.29/pkg/html).
-The CLI also uses [mcp and mcp.stdio](https://github.com/anomalyco/blood/tree/v0.0.29/pkg/mcp) and [jsonrpc](https://github.com/anomalyco/blood/tree/v0.0.29/pkg/jsonrpc). See the
+Markula links Blood's standard library, runtime and [HTML package](https://github.com/anomalyco/blood/tree/v0.0.30/pkg/html).
+The CLI also uses [mcp and mcp.stdio](https://github.com/anomalyco/blood/tree/v0.0.30/pkg/mcp) and [jsonrpc](https://github.com/anomalyco/blood/tree/v0.0.30/pkg/jsonrpc). See the
 [MIT license](notices/blood/LICENSE), [Unicode License V3](notices/blood/UNICODE-LICENSE.txt)
 and [upstream notices](notices/blood/THIRD-PARTY-NOTICES.md) copied from the
-[Blood 0.0.29 distribution](https://github.com/anomalyco/blood/releases/tag/v0.0.29).
+[Blood 0.0.30 distribution](https://github.com/anomalyco/blood/releases/tag/v0.0.30).
 The upstream notices also cover parts of the toolchain not linked here.
 
 ## Blood Browser

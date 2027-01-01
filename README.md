@@ -52,7 +52,7 @@ The library runs in memory and doesn’t pull in the MCP server. For [Blood 0.0.
 blood pkg add github:magimetal/markula --tag v0.1.0-alpha.3 --path packages/markula
 ```
 
-For Blood 0.0.29, pin a commit from `main` that uses that toolchain. The [package guide](https://github.com/magimetal/markula/tree/main/packages/markula#install) includes a complete `package.blood` and a runnable example.
+For Blood 0.0.30, pin a commit from `main` that uses that toolchain. The [package guide](https://github.com/magimetal/markula/tree/main/packages/markula#install) includes a complete `package.blood` and a runnable example.
 
 ### Extract an article
 
@@ -73,7 +73,9 @@ You can read static pages without Python, Node.js or a browser. Fetching URLs re
 
 #### From source
 
-Install [Blood 0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29), Clang 16+ and Git. If you’ve already cloned Markula, skip the first two lines.
+Install [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) and Git. On macOS arm64, use Apple Clang 17+ or upstream Clang 18+. On Linux arm64, use Clang 18+ (Debian 12: `clang-19` and `lld-19`). Linux x86_64 still needs Clang 16+. Set `BLOOD_CC` if Blood should use a specific compiler.
+
+If you’ve already cloned Markula, skip the first two lines.
 
 ```sh
 git clone https://github.com/magimetal/markula.git
@@ -132,7 +134,7 @@ markula --help
 
 If `~/.local/bin` isn’t on your `PATH`, add the `export` line to `~/.zshrc` or `~/.bashrc`.
 
-- To **upgrade from source**, update the checkout and run `blood pkg fetch`. If you’re upgrading to Blood 0.0.29, run `blood load .` once from the checkout root to rebuild the local store. Then run `blood build -o ./markula`.
+- To **upgrade from source**, update the checkout and run `blood pkg fetch`. When you change Blood versions, run `blood load .` once from the checkout root to rebuild the local store. Then run `blood build -o ./markula`. For a trusted older checkout, select its toolchain explicitly for these commands, for example `BLOOD_TOOLCHAIN=0.0.29`.
 - To **upgrade a custom archive install**, verify and extract the new version, then point the symlink at the new executable.
 - To **uninstall**, remove the `~/.local/bin/markula` symlink and, for archive installs, the versioned directory under `~/.local/lib/`.
 
@@ -348,7 +350,7 @@ python3 scripts/test-network.py --render
 python3 scripts/live.py
 ```
 
-[Blood’s `html` package](https://github.com/anomalyco/blood/tree/v0.0.29/pkg/html) decodes character references, checks link schemes and escapes anchor IDs. Markula builds the document tree with a [UTF-8 parser adapted from Blood Browser](https://github.com/magimetal/markula/blob/main/vendor/blood-browser/VENDOR.md).
+[Blood’s `html` package](https://github.com/anomalyco/blood/tree/v0.0.30/pkg/html) decodes character references, checks link schemes and escapes anchor IDs. Markula builds the document tree with a [UTF-8 parser adapted from Blood Browser](https://github.com/magimetal/markula/blob/main/vendor/blood-browser/VENDOR.md).
 
 ## License
 
