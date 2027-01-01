@@ -12,15 +12,15 @@ blood pkg add github:magimetal/markula --tag v0.1.0-alpha.3 --path packages/mark
 
 If you’re on Blood 0.0.26, use [alpha.2](https://github.com/magimetal/markula/releases/tag/v0.1.0-alpha.2).
 
-### Pin a commit for Blood 0.0.29
+### Pin a commit for Blood 0.0.30
 
-Save this as `package.blood` in an empty directory, or copy the `Dep` into an existing package. Replace `FULL_COMMIT_SHA` with the full SHA of a [Markula commit](https://github.com/magimetal/markula/commits/main/packages/markula) that uses Blood 0.0.29, then run `blood pkg lock`.
+Save this as `package.blood` in an empty directory, or copy the `Dep` into an existing package. Replace `FULL_COMMIT_SHA` with the full SHA of a [Markula commit](https://github.com/magimetal/markula/commits/main/packages/markula) that uses Blood 0.0.30, then run `blood pkg lock`.
 
 ```blood
 Package {
     name: "demo"
     entry: "demo.main"
-    toolchain: "0.0.29"
+    toolchain: "0.0.30"
     caps: []
     deps: [
         Dep { name: "markula", source: .Git {

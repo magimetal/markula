@@ -2,8 +2,8 @@
 # Azure Pipelines: use the agent's toolchain or install into this job's temp directory.
 set -euo pipefail
 export BLOOD_TOOLCHAIN_AUTO=0
-version=0.0.29
-sha256=f9d08c66232ecf20ac9b57653e9556fd1f21e956e72cae2ba7cf829e303e7e86
+version=0.0.30
+sha256=302e8fa1c7cdf15822870f8c4577eb7fd1f4796f06beedba6f545f2ac55007ed
 
 grep -Fq "toolchain: \"$version\"" workspace.blood || {
     echo 'Update the CI version and archive checksum to match workspace.blood.' >&2
