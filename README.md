@@ -132,7 +132,7 @@ markula --help
 
 If `~/.local/bin` isn’t on your `PATH`, add the `export` line to `~/.zshrc` or `~/.bashrc`.
 
-- To **upgrade from source**, update the checkout and rerun both Blood commands.
+- To **upgrade from source**, update the checkout and run `blood pkg fetch`. If you’re upgrading to Blood 0.0.29, run `blood load .` once from the checkout root to rebuild the local store. Then run `blood build -o ./markula`.
 - To **upgrade a custom archive install**, verify and extract the new version, then point the symlink at the new executable.
 - To **uninstall**, remove the `~/.local/bin/markula` symlink and, for archive installs, the versioned directory under `~/.local/lib/`.
 
