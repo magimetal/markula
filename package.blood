@@ -2,7 +2,7 @@
 Package {
     name: "markula.cli"
     entry: "markula.cli.main"
-    version: "0.1.0-alpha.3"
+    version: "0.1.0-alpha.4"
     deps: [
         Dep { name: "markula", caps: [] }
         Dep { name: "mcp", source: .Blood, caps: [] }

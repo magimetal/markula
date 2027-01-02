@@ -46,13 +46,13 @@ The [`markula` package](https://github.com/magimetal/markula/tree/main/packages/
 
 ### Add it to your project
 
-The library runs in memory and doesn’t pull in the MCP server. For [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27), install the published alpha.3:
+The library runs in memory and doesn’t pull in the MCP server. For Blood 0.0.30, install alpha.4:
 
 ```sh
-blood pkg add github:magimetal/markula --tag v0.1.0-alpha.3 --path packages/markula
+blood pkg add github:magimetal/markula --tag v0.1.0-alpha.4 --path packages/markula
 ```
 
-For Blood 0.0.30, pin a commit from `main` that uses that toolchain. The [package guide](https://github.com/magimetal/markula/tree/main/packages/markula#install) includes a complete `package.blood` and a runnable example.
+For [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27), use `--tag v0.1.0-alpha.3` instead. The [package guide](https://github.com/magimetal/markula/tree/main/packages/markula#install) includes a complete `package.blood` and a runnable example.
 
 ### Extract an article
 
@@ -90,14 +90,14 @@ The symlink points into this checkout. Skip the last two lines to use `./markula
 
 #### From a prerelease archive
 
-Download the [v0.1.0-alpha.3](https://github.com/magimetal/markula/releases/tag/v0.1.0-alpha.3) archive and its `.sha256` file to the same directory. You won’t need Blood.
+Download the [v0.1.0-alpha.4](https://github.com/magimetal/markula/releases/tag/v0.1.0-alpha.4) archive and its `.sha256` file to the same directory. You won’t need Blood.
 
 | Platform | Downloads | Compatibility |
 |---|---|---|
-| Apple Silicon, macOS 15+ | [macOS archive](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.3/markula-0.1.0-alpha.3-macos-arm64.tar.gz) · [SHA-256](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.3/markula-0.1.0-alpha.3-macos-arm64.tar.gz.sha256) | Signed with Developer ID and notarized by Apple. First launch may need internet access. Local builds use ad hoc signing. |
-| Linux x86_64, glibc | [Linux archive](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.3/markula-0.1.0-alpha.3-linux-x86_64.tar.gz) · [SHA-256](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.3/markula-0.1.0-alpha.3-linux-x86_64.tar.gz.sha256) | Tested on Ubuntu 24.04 under x86_64 emulation only. No musl build. |
+| Apple Silicon, macOS 15+ | [macOS archive](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.4/markula-0.1.0-alpha.4-macos-arm64.tar.gz) · [SHA-256](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.4/markula-0.1.0-alpha.4-macos-arm64.tar.gz.sha256) | Signed with Developer ID and notarized by Apple. First launch may need internet access. Local builds use ad hoc signing. |
+| Linux x86_64, glibc | [Linux archive](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.4/markula-0.1.0-alpha.4-linux-x86_64.tar.gz) · [SHA-256](https://github.com/magimetal/markula/releases/download/v0.1.0-alpha.4/markula-0.1.0-alpha.4-linux-x86_64.tar.gz.sha256) | Built for Ubuntu 24.04 x86_64. No musl build. |
 
-Run this in the download directory to verify the checksum and install Markula. It also updates the symlink from a standard alpha.1 or alpha.2 archive install.
+Run this in the download directory to verify the checksum and install Markula. It also updates the symlink from a standard alpha.1, alpha.2 or alpha.3 archive install.
 
 ```sh
 (
@@ -107,7 +107,7 @@ Run this in the download directory to verify the checksum and install Markula. I
     'Linux x86_64') platform=linux-x86_64 ;;
     *) echo 'No archive for this platform' >&2; exit 1 ;;
   esac
-  name=markula-0.1.0-alpha.3-$platform
+  name=markula-0.1.0-alpha.4-$platform
   if command -v sha256sum >/dev/null; then
     sha256sum -c "$name.tar.gz.sha256"
   else
@@ -117,7 +117,7 @@ Run this in the download directory to verify the checksum and install Markula. I
   tar -xzf "$name.tar.gz" -C "$HOME/.local/lib"
   bin="$HOME/.local/bin/markula"
   case "$(readlink "$bin" 2>/dev/null || true)" in
-    "$HOME/.local/lib/markula-0.1.0-alpha."[123]"-$platform/markula")
+    "$HOME/.local/lib/markula-0.1.0-alpha."[1234]"-$platform/markula")
       ln -sfn "$HOME/.local/lib/$name/markula" "$bin" ;;
     *) ln -s "$HOME/.local/lib/$name/markula" "$bin" ;;
   esac
